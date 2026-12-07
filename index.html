@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A self-balancing Furuta rotary inverted pendulum built for ECE 155 (Systems and Control) at Harvard SEAS: a marker held upright by a discrete-time LQR running at 200 Hz.">
+<title>Self-Balancing Furuta Pendulum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one vertical scroll. Full-bleed indigo bands alternate with washi-paper
+   bands, the way an ukiyo-e print alternates dyed field and bare paper. Section
+   titles are struck underneath with a vermillion brush stroke. */
+:root{
+  --paper:#F3EEE4;        /* washi */
+  --paper-2:#E9E2D4;
+  --ink:#16202B;          /* sumi */
+  --ink-soft:#4E5F70;
+  --ai:#1B3A6B;           /* aizome, Japan Blue */
+  --bero:#2E5F9E;         /* bero-ai, Prussian blue */
+  --foam:#CDDCE8;
+  --shu:#B8392A;          /* vermillion */
+  --shu-hero:#E2705C;     /* vermillion that reads on the dyed hero */
+  --wood:#A9854F;
+  --band:#152C4F;         /* dyed field */
+  --band-ink:#EDE7DA;
+  --band-soft:#A8C0DA;
+  --rule:#D3C9B6;
+  --card:#FBF8F2;
+  --f-display:"Shippori Mincho",Georgia,"Times New Roman",serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1621; --paper-2:#131E2C; --ink:#E9E3D7; --ink-soft:#9BB0C6;
+    --ai:#8FB6DC; --bero:#5E93CE; --foam:#1E3047; --shu:#E0705E; --shu-hero:#E8785F; --wood:#C9A678;
+    --band:#070D16; --band-ink:#E9E3D7; --band-soft:#8FA8C2; --rule:#24344A;
+    --card:#131E2C; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1621; --paper-2:#131E2C; --ink:#E9E3D7; --ink-soft:#9BB0C6;
+  --ai:#8FB6DC; --bero:#5E93CE; --foam:#1E3047; --shu:#E0705E; --shu-hero:#E8785F; --wood:#C9A678;
+  --band:#070D16; --band-ink:#E9E3D7; --band-soft:#8FA8C2; --rule:#24344A;
+  --card:#131E2C; color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--f-body); font-size:16px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--band)}
+.wrap{
+  max-width:60rem; margin-inline:auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;font-weight:600;line-height:1.22}
+p{margin:0}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid var(--shu);outline-offset:3px}
+
+/* ---- nav ---- */
+nav{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:30;
+  background:color-mix(in srgb,var(--band) 94%,transparent);
+  backdrop-filter:blur(8px); border-bottom:1px solid color-mix(in srgb,var(--band-soft) 25%,transparent);
+}
+nav .wrap{display:flex;align-items:center;gap:1rem;padding-block:.65rem;flex-wrap:wrap}
+.brand{font-family:var(--f-display);color:var(--band-ink);font-size:.95rem;letter-spacing:.03em;margin-right:auto;line-height:1.25}
+.brand span{color:var(--band-soft);font-family:var(--f-body);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;display:block;margin-top:.12rem}
+nav ul{display:flex;gap:.9rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+nav ul a{color:var(--band-soft);text-decoration:none;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+nav ul a:hover{color:var(--band-ink)}
+.seal{
+  display:inline-flex;align-items:center;gap:.5rem;text-decoration:none;
+  background:var(--shu);color:#FFF6F2;font-size:.8rem;font-weight:600;letter-spacing:.05em;
+  padding:.5rem .9rem;border-radius:2px;white-space:nowrap;
+}
+.seal:hover{filter:brightness(1.08)}
+
+/* ---- hero ---- */
+.hero{position:relative;overflow:hidden;background:var(--band);color:var(--band-ink)}
+.hero .wrap{position:relative;z-index:4;padding-block:4.2rem 3.4rem}
+/* Seigaiha drawn across the hero, so the print's sky appears to carry on past
+   the edge of the image and down into the dyed field. */
+.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background-image:var(--seigaiha);background-size:160px 80px;background-repeat:repeat;
+  opacity:.62;
+  -webkit-mask-image:linear-gradient(104deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.72) 34%,#000 70%,#000 100%);
+  mask-image:linear-gradient(104deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.72) 34%,#000 70%,#000 100%)}
+/* Hokusai's print sits at native size in the top-right of the hero and is
+   dissolved into the dyed field on its left and lower edges. */
+/* The hero is a dyed field that lightens toward the upper right, the way an
+   indigo sky does in a print, with seigaiha drawn across it. */
+.hero{background:
+  linear-gradient(104deg,
+    color-mix(in srgb,var(--band) 82%,#000) 0%,
+    var(--band) 30%,
+    color-mix(in srgb,var(--band) 58%,var(--bero)) 68%,
+    color-mix(in srgb,var(--band) 34%,var(--bero)) 100%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(104deg,
+      color-mix(in srgb,var(--band) 52%,transparent) 0%,
+      color-mix(in srgb,var(--band) 26%,transparent) 36%,
+      transparent 70%),
+    linear-gradient(180deg,transparent 0%,transparent 54%,
+      color-mix(in srgb,var(--band) 55%,transparent) 76%,var(--band) 100%)}
+.kicker{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--band-soft)}
+.hero h1{font-size:clamp(2.2rem,6.4vw,4rem);font-weight:800;margin-top:.8rem;letter-spacing:-.01em;color:var(--band-ink)}
+.lede{font-size:clamp(1.02rem,2.2vw,1.2rem);color:var(--shu-hero);font-weight:500;max-width:34rem;margin-top:1.05rem}
+.hero-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.7rem;align-items:center}
+.ghost{display:inline-flex;align-items:center;gap:.45rem;text-decoration:none;border:1px solid color-mix(in srgb,var(--band-soft) 45%,transparent);color:var(--band-ink);font-size:.8rem;letter-spacing:.05em;padding:.5rem .9rem;border-radius:2px}
+.ghost:hover{border-color:var(--band-soft)}
+.film{margin-top:2.3rem;border:1px solid color-mix(in srgb,var(--band-soft) 35%,transparent);background:#0A1320;position:relative;aspect-ratio:16/9;max-width:100%;overflow:hidden}
+.film img{width:100%;height:100%;object-fit:cover;opacity:.55;display:block}
+.film .tag{position:absolute;left:0;bottom:0;background:var(--band);color:var(--band-soft);font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;padding:.4rem .7rem;text-transform:uppercase}
+.film .play{position:absolute;inset:0;display:grid;place-items:center}
+.film .play span{font-family:var(--f-display);color:var(--band-ink);font-size:1rem;background:color-mix(in srgb,var(--band) 78%,transparent);padding:.7rem 1.1rem;border:1px solid color-mix(in srgb,var(--band-soft) 40%,transparent)}
+
+/* ---- sections ---- */
+section{border-top:1px solid var(--rule)}
+section.dyed{background:var(--band);color:var(--band-ink);border-top-color:transparent}
+section .wrap{padding-block:3.4rem}
+.mark{margin-bottom:1.5rem}
+.mark .num{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.2em;color:var(--shu);display:block;margin-bottom:.5rem}
+.mark h2{font-size:clamp(1.55rem,3.6vw,2.15rem);display:inline-block}
+.dyed .mark h2{color:var(--band-ink)}
+/* vermillion brush stroke under each section title */
+.mark h2::after{
+  content:"";display:block;height:.6rem;margin-top:.5rem;
+  width:100%;background:var(--shu);
+  -webkit-mask-image:var(--brush);mask-image:var(--brush);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+}
+.sub{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.4rem}
+.dyed .sub{color:var(--band-soft)}
+.prose{display:grid;gap:1.05rem;max-width:40rem}
+.dyed .prose{color:var(--band-soft)}
+.dyed .prose strong{color:var(--band-ink)}
+.pull{font-family:var(--f-display);font-size:clamp(1.15rem,2.6vw,1.5rem);line-height:1.45;border-left:3px solid var(--shu);padding-left:1rem;margin-block:.4rem}
+
+/* two-column sections: text at reading width, a line drawing in the space left over */
+.split{display:grid;gap:2rem;grid-template-columns:minmax(0,1fr);align-items:start}
+@media (min-width:62rem){.split{grid-template-columns:minmax(0,38rem) minmax(0,1fr);gap:3rem}}
+.figicon{color:var(--shu);width:100%;max-width:19rem;margin:0 auto;opacity:.92}
+.dyed .figicon{color:var(--shu-hero);opacity:1}
+.figicon svg{width:100%;height:auto;display:block}
+@media (min-width:62rem){.figicon{margin-top:.2rem}}
+
+/* grids */
+.cols{display:grid;gap:1.6rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));margin-top:1.8rem}
+.cols>*{min-width:0}
+.card{background:var(--card);border:1px solid var(--rule);padding:1.1rem 1.15rem;border-radius:2px}
+.dyed .card{background:color-mix(in srgb,var(--band-ink) 7%,transparent);border-color:color-mix(in srgb,var(--band-soft) 22%,transparent)}
+.card h3{font-size:1.02rem;margin-bottom:.35rem}
+.card p{font-size:.92rem;color:var(--ink-soft)}
+.dyed .card p{color:var(--band-soft)}
+.card .role{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--shu);display:block;margin-bottom:.5rem}
+
+/* stats */
+.stats{display:grid;gap:1px;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));background:var(--rule);border:1px solid var(--rule);margin-top:1.8rem}
+.dyed .stats{background:color-mix(in srgb,var(--band-soft) 22%,transparent);border-color:color-mix(in srgb,var(--band-soft) 22%,transparent)}
+.stat{background:var(--paper);padding:1.05rem 1rem}
+.dyed .stat{background:var(--band)}
+.stat b{display:block;font-family:var(--f-display);font-size:clamp(1.6rem,4vw,2.1rem);font-weight:800;color:var(--ai);font-variant-numeric:tabular-nums;line-height:1.1}
+.dyed .stat b{color:var(--band-ink)}
+.stat small{display:block;font-size:.78rem;color:var(--ink-soft);margin-top:.3rem}
+.dyed .stat small{color:var(--band-soft)}
+
+/* figures */
+figure{margin:1.8rem 0 0}
+figure img{width:100%;display:block;border:1px solid var(--rule);border-radius:2px}
+figcaption{font-size:.82rem;color:var(--ink-soft);margin-top:.55rem;max-width:36rem}
+.dyed figcaption{color:var(--band-soft)}
+.gallery{display:grid;gap:1.4rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));margin-top:1.9rem}
+.gallery figure{margin:0;min-width:0}
+.gallery img{aspect-ratio:4/3;object-fit:cover}
+.gallery figcaption{font-size:.79rem;max-width:none;line-height:1.5}
+.gal{display:grid;gap:1.1rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));margin-top:1.8rem}
+.gal figure{margin:0}
+
+/* table */
+.tablewrap{overflow-x:auto;margin-top:1.6rem;border:1px solid var(--rule);border-radius:2px}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:30rem}
+th,td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--rule)}
+th{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);background:var(--paper-2)}
+.dyed th{background:color-mix(in srgb,var(--band-ink) 8%,transparent);color:var(--band-soft)}
+.dyed th,.dyed td{border-bottom-color:color-mix(in srgb,var(--band-soft) 20%,transparent)}
+.dyed td{color:var(--band-soft)}
+tr:last-child td{border-bottom:none}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dyed td.n{color:var(--band-ink)}
+
+/* story blocks */
+.story{border-top:1px solid var(--rule);padding-top:1.5rem;margin-top:1.8rem}
+.story:first-of-type{border-top:none;padding-top:0}
+.story h3{font-size:1.2rem;margin-bottom:.55rem}
+.story .evidence{font-family:var(--f-mono);font-size:.8rem;color:var(--ink);background:var(--paper-2);border-left:2px solid var(--shu);padding:.6rem .8rem;margin-top:.9rem;display:inline-block}
+
+/* placeholder */
+.ph{border:1px dashed var(--rule);background:var(--paper-2);border-radius:2px;padding:1.6rem 1.1rem;text-align:center;color:var(--ink-soft);font-family:var(--f-mono);font-size:.76rem;letter-spacing:.1em;text-transform:uppercase}
+.dyed .ph{background:color-mix(in srgb,var(--band-ink) 5%,transparent);border-color:color-mix(in srgb,var(--band-soft) 28%,transparent);color:var(--band-soft)}
+
+/* diagram */
+.diagram{margin-top:1.9rem;overflow-x:auto}
+.diagram svg{display:block;min-width:34rem;width:100%;height:auto}
+
+/* team */
+.team{display:grid;gap:1.4rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));margin-top:1.8rem}
+.person{display:flex;gap:.9rem;align-items:flex-start}
+.initial{flex:0 0 auto;width:3rem;height:3rem;border:2px solid var(--shu);color:var(--shu);border-radius:3px;display:grid;place-items:center;font-family:var(--f-display);font-size:1.3rem;font-weight:800}
+.person h3{font-size:1.02rem}
+.dyed .person h3{color:var(--band-ink)}
+.person p{font-size:.9rem;color:var(--ink-soft)}
+.dyed .person p{color:var(--band-soft)}
+
+footer{background:var(--band);color:var(--band-soft);border-top:1px solid color-mix(in srgb,var(--band-soft) 22%,transparent)}
+footer .wrap{padding-block:2.8rem;display:grid;gap:1.1rem}
+footer .big{font-family:var(--f-display);color:var(--band-ink);font-size:clamp(1.3rem,3vw,1.85rem)}
+footer small{font-size:.78rem;line-height:1.7}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand">Self-Balancing Furuta Pendulum<span>ECE 155 · Final Project</span></div>
+    <ul>
+      <li><a href="#system">System</a></li>
+      <li><a href="#machine">Machine</a></li>
+      <li><a href="#control">Control</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#debug">Debugging</a></li>
+      <li><a href="#team">Team</a></li>
+    </ul>
+    <a class="seal" href="#report">Final report</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Rotary inverted pendulum · Harvard SEAS</p>
+    <h1>Self-Balancing Furuta Pendulum</h1>
+    <p class="lede">A rotary inverted pendulum that holds a dry-erase marker upright by spinning the arm beneath it — two hundred times a second, on feedback alone.</p>
+    <div class="hero-actions">
+      <a class="seal" href="#report">Read the final report</a>
+      <a class="ghost" href="#system">See how it works</a>
+    </div>
+
+    <div class="film">
+      <img src="img/MarkerUp.jpg" alt="The pendulum on the bench with the marker balanced upright">
+      <div class="play"><span>Final demonstration video — to be added</span></div>
+      <div class="tag">Demo · December 2026</div>
+    </div>
+  </div>
+</header>
+
+<section id="system">
+  <div class="wrap">
+    <div class="mark"><span class="num">01</span><h2>Unstable equilibrium point</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>Held exactly upright, the marker sits at an <strong>unstable equilibrium point</strong>: the forces cancel, but only precisely there. Move a hair off it and gravity stops holding the marker up and starts pulling it down, harder the further it leans. A stable equilibrium is one a system falls back into on its own. An <strong>unstable equilibrium</strong> is one it can only be held at, and only by something actively working to hold it.</p>
+        <p>Ours is the <strong>rotary</strong> version, named after Katsuhiko Furuta, who introduced it at the Tokyo Institute of Technology in 1992. Instead of a cart sliding along a rail, a motor swings a horizontal arm, and the pendulum hangs from the end of that arm on a free pivot. The controller cannot push the marker directly. It can only accelerate the arm underneath and let the marker's own inertia do the rest — the same move you make, without thinking, when you balance a broom on your palm.</p>
+        <p>We chose it after a guest lecture Professor Na Li gave in ES 50, where one of the exercises was balancing a marker upright on a fingertip. This is that exercise, handed over to a motor.</p>
+      </div>
+      <div class="figicon"><svg viewBox="0 0 280 178" role="img" aria-label="A ball on top of a dome rolls away; a ball in a bowl rolls back."><path d="M14 126 Q72 48 130 126" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="72" cy="67" r="9" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 71 L108 90" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="111.0,93.0 109.0,87.1 105.1,91.2" fill="currentColor"/><path d="M56 71 L36 90" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="33.0,93.0 38.9,91.2 35.0,87.1" fill="currentColor"/><text x="72" y="152" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">unstable</text><text x="72" y="168" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">it leaves</text><path d="M152 58 Q210 134 268 58" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="210" cy="86" r="9" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M184 64 L197 79" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="200.0,82.0 198.6,76.0 194.2,79.7" fill="currentColor"/><path d="M236 64 L223 79" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="220.0,82.0 225.8,79.7 221.4,76.0" fill="currentColor"/><text x="210" y="152" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">stable</text><text x="210" y="168" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">it returns</text></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="dyed" id="feedback">
+  <div class="wrap">
+    <div class="mark"><span class="num">02</span><h2>Closing the loop</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>Running the motor on a fixed schedule cannot work here, and the reason is not power. It is information. An unstable system amplifies every error it is given — a millimetre of misalignment, a gust of air, a bearing that sticks — and an open-loop command has no way of learning that any of it happened.</p>
+        <p>Feedback closes that gap. Measure where the marker actually is, compare it to where it should be, and let the difference choose the next command. Mathematically this moves the system's poles: the unstable mode that was growing on its own gets relocated into the stable half-plane. The hardware does not change. The behaviour does.</p>
+      </div>
+      <div class="figicon"><svg viewBox="0 0 280 150" role="img" aria-label="A feedback loop: reference, summing junction, controller, plant, output, and a return path."><path d="M14 54 L30 54" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="33.0,54.0 27.5,51.1 27.5,56.9" fill="currentColor"/><circle cx="52" cy="54" r="15" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="32" y="44" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">+</text><text x="58" y="88" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">&#8722;</text><path d="M68 54 L84 54" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="87.0,54.0 81.5,51.1 81.5,56.9" fill="currentColor"/><rect x="92" y="36" width="50" height="36" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="117" y="59" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">C</text><path d="M142 54 L160 54" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="163.0,54.0 157.5,51.1 157.5,56.9" fill="currentColor"/><rect x="168" y="36" width="50" height="36" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="193" y="59" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">P</text><path d="M218 54 L264 54" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M264 54 L264 110 L52 110 L52 72" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="52.0,69.0 49.1,74.5 54.9,74.5" fill="currentColor"/><text x="140" y="140" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">measure &#183; compare &#183; correct</text></svg></div>
+    </div>
+  </div>
+</section>
+
+<section id="machine">
+  <div class="wrap">
+    <div class="mark"><span class="num">03</span><h2>The product</h2></div>
+    <p class="sub">Sensor · Actuator · Controller · Objective</p>
+    <div class="prose">
+      <p>Everything on the bench serves one loop. The marker's lean is measured at the top, the decision is made in the middle, and the correction is applied at the bottom, through the arm.</p>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <span class="role">Sensor</span>
+        <h3>Adafruit BNO085 IMU</h3>
+        <p>Mounted on the marker holder itself. Streams the Gyro Integrated Rotation Vector over I²C at about 1,300 readings per second — the marker's lean angle and its rate of change, straight from the gyroscope.</p>
+      </div>
+      <div class="card">
+        <span class="role">Actuator</span>
+        <h3>NEMA 17 stepper + IDC1-42 driver</h3>
+        <p>0.41 N·m holding torque at 24 V. It does not push the marker. It accelerates the arm, and the marker responds to being moved out from under itself.</p>
+      </div>
+      <div class="card">
+        <span class="role">Controller</span>
+        <h3>Teensy 4.0 at 200 Hz</h3>
+        <p>600 MHz Cortex-M7. Reads the IMU, evaluates the control law every 5 ms, and hands the result to a 50 kHz interrupt that turns an acceleration command into step pulses.</p>
+      </div>
+      <div class="card">
+        <span class="role">Objective</span>
+        <h3>Hold the marker at zero lean</h3>
+        <p>Keep it upright without letting the arm wind away. Both matter: a controller that balances the marker perfectly while the arm spins to its travel limit has not solved the problem.</p>
+      </div>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 880 210" role="img" aria-label="Feedback loop: reference, summing junction, LQR controller on the Teensy, stepper and driver, the pendulum, and the IMU on the return path.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--ai)"></path>
+          </marker>
+        </defs>
+        <g font-family="Inter, sans-serif" font-size="13" fill="var(--ink)">
+          <text x="8" y="92" font-family="IBM Plex Mono, monospace" font-size="12" fill="var(--ink-soft)">lean = 0</text>
+          <circle cx="118" cy="86" r="16" fill="none" stroke="var(--ai)" stroke-width="1.6"></circle>
+          <text x="118" y="91" text-anchor="middle" font-size="15" fill="var(--ai)">+</text>
+          <text x="118" y="124" text-anchor="middle" font-size="12" fill="var(--shu)">−</text>
+          <line x1="76" y1="86" x2="100" y2="86" stroke="var(--ai)" stroke-width="1.6" marker-end="url(#ar)"></line>
+
+          <rect x="160" y="58" width="150" height="56" fill="none" stroke="var(--ai)" stroke-width="1.6"></rect>
+          <text x="235" y="80" text-anchor="middle">LQR controller</text>
+          <text x="235" y="99" text-anchor="middle" font-size="11" fill="var(--ink-soft)">Teensy 4.0 · 200 Hz</text>
+          <line x1="134" y1="86" x2="154" y2="86" stroke="var(--ai)" stroke-width="1.6" marker-end="url(#ar)"></line>
+
+          <rect x="356" y="58" width="150" height="56" fill="none" stroke="var(--ai)" stroke-width="1.6"></rect>
+          <text x="431" y="80" text-anchor="middle">Stepper + driver</text>
+          <text x="431" y="99" text-anchor="middle" font-size="11" fill="var(--ink-soft)">arm acceleration</text>
+          <line x1="310" y1="86" x2="350" y2="86" stroke="var(--ai)" stroke-width="1.6" marker-end="url(#ar)"></line>
+
+          <rect x="552" y="58" width="150" height="56" fill="none" stroke="var(--ai)" stroke-width="1.6"></rect>
+          <text x="627" y="80" text-anchor="middle">Pendulum</text>
+          <text x="627" y="99" text-anchor="middle" font-size="11" fill="var(--ink-soft)">arm and marker</text>
+          <line x1="506" y1="86" x2="546" y2="86" stroke="var(--ai)" stroke-width="1.6" marker-end="url(#ar)"></line>
+
+          <line x1="702" y1="86" x2="806" y2="86" stroke="var(--ai)" stroke-width="1.6"></line>
+          <text x="760" y="74" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="var(--ink-soft)">lean</text>
+
+          <polyline points="806,86 806,168 506,168" fill="none" stroke="var(--ai)" stroke-width="1.6"></polyline>
+          <rect x="356" y="142" width="150" height="52" fill="none" stroke="var(--ai)" stroke-width="1.6"></rect>
+          <text x="431" y="163" text-anchor="middle">BNO085 IMU</text>
+          <text x="431" y="181" text-anchor="middle" font-size="11" fill="var(--ink-soft)">through the slip ring</text>
+          <polyline points="356,168 118,168 118,102" fill="none" stroke="var(--ai)" stroke-width="1.6" marker-end="url(#ar)"></polyline>
+        </g>
+      </svg>
+    </div>
+    <figcaption>The loop. The controller never touches the marker; it only commands an acceleration of the arm. The sensor rides on the rotating assembly, so its wires pass through a six-wire slip ring to reach the stationary electronics.</figcaption>
+
+    <div class="gal">
+      <figure>
+        <img src="img/MarkerCloseup.jpg" alt="Close-up of the 3D-printed holder with the marker clamped above and the IMU mounted below it, beside the black slip ring">
+        <figcaption>The 3D-printed holder. Marker above, IMU below, and the six-wire slip ring carrying the sensor lines off the rotating frame.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/MarkerDown.jpg" alt="The same assembly with the marker hanging below the pivot">
+        <figcaption>The same assembly hanging free. This is the configuration used to measure the pendulum's natural period — 0.58 s, which gives an effective length of 0.084 m.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/TeensyWiring.jpg" alt="The Teensy 4.0 on a breadboard at the base of the assembly, with coloured jumper wires">
+        <figcaption>The Teensy at the base. The harness is still headers and tape here; soldering it was the last hardware task.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="dyed" id="control">
+  <div class="wrap">
+    <div class="mark"><span class="num">04</span><h2>The control loop</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>The controller is a <strong>discrete-time LQR</strong> — a linear quadratic regulator — designed on a model linearised about the upright position and discretised at the 5 ms sample rate the firmware actually runs.</p>
+        <p>The idea behind it is a trade. You write down how much you dislike error and how much you dislike effort, and the method returns the feedback gains that minimise the total. Weight error heavily and the controller becomes aggressive and twitchy; weight effort heavily and it becomes calm and slow. Tuning is choosing where on that line you want to live.</p>
+        <p>Our state has five entries rather than four: the arm angle, the marker angle, both of their rates, and <strong>the previous command</strong>. That last one is there because the motor does not respond instantly — the command issued at one sample arrives at the next. Carrying it in the state means the controller plans around its own delay instead of being surprised by it.</p>
+      </div>
+      <div class="figicon"><svg viewBox="0 0 280 216" role="img" aria-label="Side view: the motor turns the arm, and the marker leans away from vertical."><rect x="84" y="184" width="76" height="11" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="104" y="148" width="36" height="36" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M122 148 L122 98" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="122" cy="98" r="5" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M122 98 L198 98" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="198" cy="98" r="4.5" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M198 98 L226 34" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M198 98 L198 34" stroke="currentColor" fill="none" stroke-width="1.1" stroke-dasharray="4 4"/><path d="M198 56 A 42 42 0 0 0 216 61" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="224" y="66" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">lean</text><path d="M96 124 A 30 30 0 0 1 152 124" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="154.0,125.0 150.1,120.2 147.8,125.4" fill="currentColor"/><text x="162" y="130" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">arm</text><text x="232" y="30" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">marker</text><path d="M56 190 L80 190" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><text x="20" y="194" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">base</text></svg></div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>State</th><th>Gain</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Arm angle</td><td class="n">−13.20</td><td>Pulls the arm back toward centre so it does not wind away</td></tr>
+          <tr><td>Marker angle</td><td class="n">−250.33</td><td>The dominant term — a small lean produces a large correction</td></tr>
+          <tr><td>Arm rate</td><td class="n">−9.41</td><td>Damps the arm's own motion</td></tr>
+          <tr><td>Marker rate</td><td class="n">−20.97</td><td>Anticipates the fall instead of reacting to it</td></tr>
+          <tr><td>Previous command</td><td class="n">0.137</td><td>Accounts for the one-sample actuator delay</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="tried">
+  <div class="wrap">
+    <div class="mark"><span class="num">05</span><h2>Trial and error</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>The reason is structural rather than a matter of tuning patience. A PID watches one error signal and produces one command. This system has two angles that have to be managed at once, and they fight: the only way to stop the marker falling is to move the arm, and the only way to bring the arm back is to let the marker lean. A single-loop controller has no language for that trade. It can hold one of the two.</p>
+        <p>Full-state feedback does have that language. The LQR sees all four motions simultaneously and weighs them against each other in one step, which is precisely what the problem requires. Dropping the PID was not a shortcut — it was the first result we got.</p>
+        <p>What we did not add, and would next: an observer. We measure the marker directly and reconstruct the arm from commanded step counts, which works but trusts the stepper never to skip. A Kalman filter over both would be the obvious next version.</p>
+      </div>
+      <div class="figicon"><svg viewBox="0 0 280 170" role="img" aria-label="A single-loop controller takes one error signal; full-state feedback takes four."><path d="M8 58 L32 58" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="35.0,58.0 29.5,55.1 29.5,60.9" fill="currentColor"/><rect x="42" y="38" width="56" height="40" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="70" y="63" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">PID</text><path d="M98 58 L120 58" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="123.0,58.0 117.5,55.1 117.5,60.9" fill="currentColor"/><text x="70" y="100" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">one signal</text><path d="M156 22 L182 44" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="185.0,46.0 182.4,40.4 178.9,44.9" fill="currentColor"/><path d="M156 46 L182 54" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="185.0,55.0 180.5,50.7 178.9,56.2" fill="currentColor"/><path d="M156 72 L182 62" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="185.0,61.0 178.9,60.1 180.7,65.5" fill="currentColor"/><path d="M156 96 L182 72" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="185.0,70.0 178.9,71.3 182.6,75.7" fill="currentColor"/><rect x="190" y="38" width="56" height="40" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="218" y="63" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">LQR</text><path d="M246 58 L268 58" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="271.0,58.0 265.5,55.1 265.5,60.9" fill="currentColor"/><text x="218" y="100" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">four states</text><text x="140" y="144" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">two angles that fight each other</text><text x="140" y="160" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">have to be weighed together</text></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="dyed" id="results">
+  <div class="wrap">
+    <div class="mark"><span class="num">06</span><h2>What it actually did</h2></div>
+    <div class="prose">
+      <p>Eleven closed-loop runs were logged as timestamped CSV at 50 Hz. These are the numbers from them, including the ones we would rather not report.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>31.8 s</b><small>Longest balance, of 11 logged runs</small></div>
+      <div class="stat"><b>16.3°</b><small>Peak marker lean during that run</small></div>
+      <div class="stat"><b>72%</b><small>Of the best run spent within ±5°</small></div>
+      <div class="stat"><b>4.83°</b><small>RMS lean over the best 20 s window</small></div>
+      <div class="stat"><b>3.65°</b><small>Of that RMS is a fixed offset, not motion</small></div>
+    </div>
+
+    <div class="prose" style="margin-top:1.8rem">
+      <p>Those last two figures belong together. Strip the fixed offset out of the 4.83° and the genuine oscillation is closer to 3.2°. The offset is not noise — it is the controller faithfully holding the marker at a zero that was itself mis-set, which is the subject of the next section.</p>
+      <p>We did not meet our own stability criterion, which asked for ±5° sustained over 20 seconds. One run in eleven exceeded 20 seconds; the rest ended in under 8, most of them because the IMU stopped reporting.</p>
+    </div>
+
+    <div class="ph" style="margin-top:1.8rem">Plots to be added · marker angle, arm angle and command vs. time, from the 31.8 s run</div>
+  </div>
+</section>
+
+<section id="debug">
+  <div class="wrap">
+    <div class="mark"><span class="num">07</span><h2>Debugging</h2></div>
+    <div class="prose">
+      <p>Each of these cost us days, and each was found by measuring rather than guessing. They are the most useful part of the project.</p>
+    </div>
+
+    <div class="story">
+      <h3>Inverted sign</h3>
+      <div class="split">
+        <div class="prose">
+          <p>Our first balance attempt failed outright, in a way that looked like bad tuning. Plotting the marker's angle against the gyroscope's rate showed the two were anti-correlated — the sensor was reporting the lean rate with the opposite sign to the model's convention. Flipping it in firmware moved the correlation from −0.99 to +0.98.</p>
+          <p>Left uncorrected, the velocity term would not merely have been useless. It would have been actively destabilising: the controller would have accelerated in the direction the marker was already falling.</p>
+        </div>
+        <div class="figicon"><svg viewBox="0 0 280 196" role="img" aria-label="Two traces running opposite to each other: the measured lean angle and the rate as the sensor reported it."><text x="20" y="18" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">lean angle</text><path d="M18 52 L262 52" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><path d="M22.0,52.0 L24.5,49.5 L26.9,47.0 L29.4,44.5 L31.8,42.1 L34.3,39.9 L36.8,37.7 L39.2,35.7 L41.7,33.9 L44.1,32.2 L46.6,30.8 L49.0,29.5 L51.5,28.5 L54.0,27.8 L56.4,27.3 L58.9,27.0 L61.3,27.0 L63.8,27.3 L66.2,27.8 L68.7,28.6 L71.2,29.6 L73.6,30.8 L76.1,32.3 L78.5,33.9 L81.0,35.8 L83.5,37.8 L85.9,39.9 L88.4,42.2 L90.8,44.6 L93.3,47.0 L95.8,49.5 L98.2,52.1 L100.7,54.6 L103.1,57.1 L105.6,59.6 L108.0,61.9 L110.5,64.2 L113.0,66.4 L115.4,68.4 L117.9,70.2 L120.3,71.8 L122.8,73.3 L125.2,74.5 L127.7,75.5 L130.2,76.2 L132.6,76.7 L135.1,77.0 L137.5,77.0 L140.0,76.7 L142.5,76.2 L144.9,75.4 L147.4,74.4 L149.8,73.1 L152.3,71.7 L154.8,70.0 L157.2,68.2 L159.7,66.2 L162.1,64.0 L164.6,61.7 L167.0,59.3 L169.5,56.9 L172.0,54.4 L174.4,51.8 L176.9,49.3 L179.3,46.8 L181.8,44.4 L184.2,42.0 L186.7,39.7 L189.2,37.6 L191.6,35.6 L194.1,33.8 L196.5,32.1 L199.0,30.7 L201.5,29.5 L203.9,28.5 L206.4,27.7 L208.8,27.3 L211.3,27.0 L213.8,27.0 L216.2,27.3 L218.7,27.9 L221.1,28.6 L223.6,29.7 L226.0,30.9 L228.5,32.4 L231.0,34.0 L233.4,35.9 L235.9,37.9 L238.3,40.1 L240.8,42.4 L243.2,44.7 L245.7,47.2 L248.2,49.7 L250.6,52.2 L253.1,54.8 L255.5,57.3 L258.0,59.7" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="20" y="108" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11">rate, as reported</text><path d="M18 142 L262 142" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><path d="M22.0,167.0 L24.5,166.9 L26.9,166.5 L29.4,165.9 L31.8,165.0 L34.3,163.9 L36.8,162.5 L39.2,161.0 L41.7,159.2 L44.1,157.3 L46.6,155.2 L49.0,153.0 L51.5,150.7 L54.0,148.2 L56.4,145.7 L58.9,143.2 L61.3,140.7 L63.8,138.2 L66.2,135.7 L68.7,133.3 L71.2,130.9 L73.6,128.7 L76.1,126.7 L78.5,124.7 L81.0,123.0 L83.5,121.4 L85.9,120.1 L88.4,119.0 L90.8,118.1 L93.3,117.5 L95.8,117.1 L98.2,117.0 L100.7,117.1 L103.1,117.5 L105.6,118.2 L108.0,119.1 L110.5,120.2 L113.0,121.5 L115.4,123.1 L117.9,124.9 L120.3,126.8 L122.8,128.9 L125.2,131.1 L127.7,133.4 L130.2,135.8 L132.6,138.3 L135.1,140.9 L137.5,143.4 L140.0,145.9 L142.5,148.4 L144.9,150.8 L147.4,153.1 L149.8,155.3 L152.3,157.4 L154.8,159.3 L157.2,161.1 L159.7,162.6 L162.1,163.9 L164.6,165.0 L167.0,165.9 L169.5,166.5 L172.0,166.9 L174.4,167.0 L176.9,166.9 L179.3,166.5 L181.8,165.8 L184.2,164.9 L186.7,163.8 L189.2,162.4 L191.6,160.8 L194.1,159.1 L196.5,157.2 L199.0,155.1 L201.5,152.8 L203.9,150.5 L206.4,148.1 L208.8,145.6 L211.3,143.1 L213.8,140.5 L216.2,138.0 L218.7,135.5 L221.1,133.1 L223.6,130.8 L226.0,128.6 L228.5,126.5 L231.0,124.6 L233.4,122.9 L235.9,121.4 L238.3,120.0 L240.8,118.9 L243.2,118.1 L245.7,117.5 L248.2,117.1 L250.6,117.0 L253.1,117.2 L255.5,117.6 L258.0,118.2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round"/><text x="140" y="190" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".6">rising where it should fall</text></svg></div>
+      </div>
+      <div class="evidence">correlation · before −0.99 · after +0.98</div>
+    </div>
+
+    <div class="story">
+      <h3>Angle offset</h3>
+      <div class="prose">
+        <p>The longest run ended with the arm drifted to about −70°, which looked like a controller slowly losing its grip. It was not. The marker's zero had been set about 3.8° away from the true balance point, and because the gain on the marker angle is nineteen times the gain on the arm angle, holding the marker at a false zero requires a steady arm angle near −72°.</p>
+        <p>The controller was doing exactly what it was asked. The reference was wrong. We had not expected a few degrees of calibration error to translate into tens of degrees of arm offset.</p>
+      </div>
+      <div class="evidence">calibration error 3.8° → required arm angle ≈ −72°</div>
+    </div>
+  </div>
+</section>
+
+<section class="dyed" id="safety">
+  <div class="wrap">
+    <div class="mark"><span class="num">08</span><h2>Firmware safety</h2></div>
+    <div class="prose">
+      <p>The machine protects itself. Every limit below is enforced in code, and each one has stopped a run at some point.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Limit</th><th>Value</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td>Arm angle, soft</td><td class="n">90°</td><td>Controller ends the run</td></tr>
+          <tr><td>Arm angle, hard</td><td class="n">150°</td><td>Step interrupt refuses to emit pulses at all</td></tr>
+          <tr><td>Marker angle</td><td class="n">25°</td><td>Declared fallen, motor stops</td></tr>
+          <tr><td>Arm acceleration</td><td class="n">60 rad/s²</td><td>Command saturated</td></tr>
+          <tr><td>Arm speed</td><td class="n">8 rad/s</td><td>Step rate saturated</td></tr>
+          <tr><td>Sensor staleness</td><td class="n">20 ms</td><td>Motor stops</td></tr>
+          <tr><td>Control deadman</td><td class="n">4 periods</td><td>Interrupt decelerates to rest on its own</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption>The hard arm limit exists because the cables entering the base rotate with the motor. It also turned out to be a diagnostic: the arm reaching its limit during normal operation is what first told us the arm was drifting.</figcaption>
+  </div>
+</section>
+
+<section id="build">
+  <div class="wrap">
+    <div class="mark"><span class="num">09</span><h2>Building it</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>The arm started as a single 3D-printed stick. The first print failed under its own stiffness requirements — the span flexed where it needed to be rigid, and the printed layers split at the joint. We kept the printed parts only where geometry mattered and replaced the span itself with a wooden dowel: stronger along its length, lighter at the end of the arm, and finished in an afternoon.</p>
+        <p>The joint went through the most revisions. The first version held the marker and the pivot in separate pieces, which meant two tolerance stacks between the sensor and the thing it was measuring, and any play in between showed up as lean the controller could not distinguish from a real fall. We redesigned it as <strong>a single printed part that carries the marker, the bearing and the IMU together</strong>. The sensor now sits directly below the marker on the same body, so what it measures is what the marker does.</p>
+        <p>That redesign pulled the whole assembly in. The slip ring rides on the same wooden dowel and is screwed directly to the joint, so the sensor's wires cross a rotating joint without binding or winding themselves up. The wiring lost most of its run, and the mass at the end of the arm dropped — which matters more than it sounds, since every gram out there is inertia the motor has to accelerate to make a correction. The machine you see now is noticeably more compact than the one we started with, and it is more compact for control reasons rather than cosmetic ones.</p>
+        <p>What is still temporary is the wiring. The harness is headers and tape, which is the last thing between this and a build we would leave running unattended.</p>
+      </div>
+      <div class="figicon"><svg viewBox="0 0 300 232" role="img" aria-label="Side elevation: base, motor, dowel arm, the slip ring mounted on the dowel and bolted to the printed joint, the sensor, and the marker."><rect x="64" y="200" width="110" height="12" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="92" y="154" width="54" height="46" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M119 154 L119 109" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="119" cy="106" r="4" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M119 104 L196 104" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="168" cy="104" rx="5" ry="13" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="196" y="78" width="20" height="26" rx="2" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="219" y="84" width="10" height="9" rx="1.5" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M206 78 L206 18" stroke="currentColor" fill="none" stroke-width="4" stroke-linecap="round"/><path d="M36 206 L60 206" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><text x="2" y="210" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".7">base</text><path d="M58 176 L90 176" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><text x="20" y="180" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".7">motor</text><path d="M150 94 L150 102" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><text x="118" y="90" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".7">dowel</text><path d="M168 120 L168 138" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><text x="168" y="150" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".7">slip ring</text><path d="M234 88 L231 88" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><text x="238" y="92" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".7">IMU</text><path d="M234 34 L212 34" stroke="currentColor" fill="none" stroke-width="1" opacity=".5"/><text x="238" y="38" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="11" opacity=".7">marker</text></svg></div>
+    </div>
+    <div class="gallery">
+      <figure>
+        <img src="img/BrokenArm.jpg" alt="The first 3D-printed arm on a workbench, split into a bulbous head and two broken tube sections">
+        <figcaption>The first arm, printed in one piece. It split along its layer lines — once at the joint and once mid-span.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/JointV1.jpg" alt="CAD render of the original joint: a square socket on top of a block with a large circular bore through the front">
+        <figcaption>The original joint in CAD: the marker socket and the pivot bore as separate features, with a tolerance stack between them.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/Prototype1.jpg" alt="The first prototype on the lab bench, wired on a breadboard with the driver and sensor held on with tape">
+        <figcaption>The first prototype that ran. Nothing soldered — driver and sensor taped down, the harness on a breadboard.</figcaption>
+      </figure>
+    </div>
+    <figure>
+      <img src="img/MarkerUp.jpg" alt="The complete assembly on the lab bench with the marker balanced upright, oscilloscope and power supplies behind it">
+      <figcaption>The finished machine in the Active Learning Labs: stepper clamped to the laser-cut base, wooden dowel, slip ring, and the marker standing on its own.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="dyed" id="team">
+  <div class="wrap">
+    <div class="mark"><span class="num">10</span><h2>The team</h2></div>
+    <div class="team">
+      <div class="person">
+        <div class="initial">D</div>
+        <div>
+          <h3>Diego Cuevas Vega</h3>
+          <p>Physical design, fabrication and hardware integration. Mechanical assembly, wiring harness, and the motor base.</p>
+        </div>
+      </div>
+      <div class="person">
+        <div class="initial">S</div>
+        <div>
+          <h3>Susanna Barouch</h3>
+          <p>Embedded software, controller design and log analysis. Firmware, the LQR, and the experiment protocol.</p>
+        </div>
+      </div>
+    </div>
+    <div class="prose" style="margin-top:2rem">
+      <p class="sub">Acknowledgements</p>
+      <p>Built for ECE 155 — Systems and Control at Harvard SEAS, taught by Na Li and Heng Yang, at the Active Learning Labs.</p>
+    </div>
+  </div>
+</section>
+
+<footer id="report">
+  <div class="wrap">
+    <p class="big">The full technical report</p>
+    <p>Modelling, controller derivation, the complete experimental results, and the figures behind every number on this page.</p>
+    <p><a class="seal" href="#report">Download the final report (PDF)</a></p>
+    <small>
+      Self-Balancing Furuta Pendulum · Diego Cuevas Vega and Susanna Barouch · ECE 155, Harvard John A. Paulson School of Engineering and Applied Sciences · December 2026<br>
+      The rotary inverted pendulum is named for Katsuhiko Furuta, Tokyo Institute of Technology, 1992. The palette is drawn from <em>aizome</em> indigo and the Prussian blue of Edo-period printing. The ground is <em>seigaiha</em> — the overlapping-arc “blue sea wave” pattern that reached Japan in the sixth century and has been on dyed cloth ever since.
+    </small>
+  </div>
+</footer>
+
+<script>
+(function(){
+  /* Brush stroke under each section title — a straight bar with a loaded start,
+     a slightly uneven edge and a dry split at the end. */
+  var brush = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 20" preserveAspectRatio="none">'
+    + '<path d="M2,6 C56,4.2 132,3.4 206,4.2 C246,4.6 280,5.2 300,4 L304,14.6 '
+    + 'C282,15.8 248,16 206,15.6 C132,14.8 56,15.2 3,16.6 Z" fill="#000"/>'
+    + '<path d="M292,5.4 C300,4.6 308,3.6 314,2.6 L315,6 C308,7.2 300,8.4 293,9.2 Z" fill="#000"/>'
+    + '<rect x="310" y="11" width="7" height="3.2" rx="1.4" fill="#000"/>'
+    + '</svg>';
+  document.documentElement.style.setProperty('--brush',
+    'url("data:image/svg+xml,' + encodeURIComponent(brush) + '")');
+
+  /* Seigaiha — overlapping arcs, the traditional "blue sea waves" pattern.
+     Drawn once as a data URI and tiled behind the dyed bands. */
+  var W = 150, Hh = W / 2, R = W / 2, arcs = '';
+  for (var i = 0; i < 5; i++){
+    var rad = (R * (1 - i * 0.19)).toFixed(2);
+    arcs += '<circle cx="' + (W/2) + '" cy="' + Hh + '" r="' + rad + '" fill="none" stroke="#A8C0DA" stroke-width="1.5"/>'
+          + '<circle cx="0" cy="' + Hh + '" r="' + rad + '" fill="none" stroke="#A8C0DA" stroke-width="1.5"/>'
+          + '<circle cx="' + W + '" cy="' + Hh + '" r="' + rad + '" fill="none" stroke="#A8C0DA" stroke-width="1.5"/>';
+  }
+  document.documentElement.style.setProperty('--seigaiha',
+    'url("data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh +
+      '" viewBox="0 0 ' + W + ' ' + Hh + '">' + arcs + '</svg>') + '")');
+
+  /* Anchor scrolling that clears the sticky header. */
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var tgt = document.querySelector(a.getAttribute('href'));
+      if (!tgt) return;
+      e.preventDefault();
+      var y = tgt.getBoundingClientRect().top + window.pageYOffset - 64;
+      window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
