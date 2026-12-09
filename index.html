@@ -133,6 +133,32 @@ a.film:hover img{opacity:.68}
 .film-video .tag{pointer-events:none}
 @media (max-width:48rem){.film-video{aspect-ratio:3/4}}
 
+/* code viewer */
+.mono{font-family:var(--f-mono);font-size:.92em}
+.codebox{margin-top:1.8rem;border:1px solid var(--rule);border-radius:2px;background:var(--card);overflow:hidden}
+.codebar{display:flex;align-items:center;gap:.6rem;padding:.45rem .6rem;border-bottom:1px solid var(--rule);background:var(--paper-2);flex-wrap:wrap}
+.ctabs{display:flex;gap:.3rem}
+.ctab{font-family:var(--f-mono);font-size:.78rem;color:var(--ink-soft);background:transparent;border:1px solid transparent;border-radius:2px;padding:.3rem .6rem;cursor:pointer}
+.ctab:hover{color:var(--ink)}
+.ctab.is-on{color:var(--ink);background:var(--card);border-color:var(--rule)}
+.cmeta{font-family:var(--f-mono);font-size:.72rem;color:var(--ink-soft);margin-right:auto}
+.ccopy{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);background:transparent;border:1px solid var(--rule);border-radius:2px;padding:.3rem .6rem;cursor:pointer}
+.ccopy:hover{color:var(--ink);border-color:var(--ink-soft)}
+.codewrap{display:flex;max-height:32rem;overflow:auto;background:var(--card)}
+.codewrap[hidden],.cmeta[hidden]{display:none}
+.cgut{position:sticky;left:0;z-index:1;flex:0 0 auto;padding:.9rem .7rem .9rem .9rem;text-align:right;
+  font-family:var(--f-mono);font-size:.76rem;line-height:1.6;white-space:pre;color:var(--ink-soft);opacity:.45;
+  background:var(--paper-2);border-right:1px solid var(--rule);user-select:none}
+.ccode{margin:0;padding:.9rem 1.1rem;font-family:var(--f-mono);font-size:.76rem;line-height:1.6;white-space:pre;color:var(--ink)}
+.ccode i{font-style:normal}
+.ccode .c{color:var(--ink-soft);opacity:.75}
+.ccode .k{color:var(--bero)}
+.ccode .s{color:var(--wood)}
+.ccode .n{color:var(--shu)}
+.ccode .p{color:var(--ai)}
+@media (max-width:48rem){.cgut,.ccode{font-size:.7rem}.codewrap{max-height:24rem}}
+
+
 /* ---- sections ---- */
 section{border-top:1px solid var(--rule)}
 section.dyed{background:var(--band);color:var(--band-ink);border-top-color:transparent}
@@ -266,8 +292,9 @@ footer small{font-size:.78rem;line-height:1.7}
       <li><a href="#system">System</a></li>
       <li><a href="#machine">Machine</a></li>
       <li><a href="#control">Control</a></li>
-      <li><a href="#results">Results</a></li>
+      <li><a href="#results">Data</a></li>
       <li><a href="#debug">Debugging</a></li>
+      <li><a href="#code">Code</a></li>
       <li><a href="#team">Team</a></li>
     </ul>
     <a class="seal" href="https://docs.google.com/document/d/1mtI-PA2TtNFFJQGCZPt2V_3qZBLwUBq70bT_ckGm4uc/edit?usp=drive_link" target="_blank" rel="noopener">Final report</a>
@@ -455,9 +482,9 @@ footer small{font-size:.78rem;line-height:1.7}
 
 <section class="dyed" id="results">
   <div class="wrap">
-    <div class="mark"><span class="num">06</span><h2>What it actually did</h2></div>
+    <div class="mark"><span class="num">06</span><h2>Data</h2></div>
     <div class="prose">
-      <p>The machine has two jobs, and they were built and measured separately. One is to hold the marker once it is already upright. The other is to get it up there on its own, from hanging. Both are reported below, including the parts we would rather not report.</p>
+      <p>The machine has two jobs, and they were built and measured separately. One is to hold the marker once it is already upright. The other is to get it up there on its own, from hanging.</p>
     </div>
 
     <div class="story">
@@ -532,14 +559,14 @@ footer small{font-size:.78rem;line-height:1.7}
       <div class="stats">
         <div class="stat"><b>53.4 s</b><small>Longest controlled hold, LQR</small></div>
         <div class="stat"><b>1.4 s</b><small>Median hold across seven trials</small></div>
-        <div class="stat"><b>1 of 7</b><small>Trials past the 20 s criterion</small></div>
+        <div class="stat"><b>1 of 7</b><small>Trials lasting over 20 s</small></div>
         <div class="stat"><b>5.6°</b><small>RMS lean during the best run</small></div>
         <div class="stat"><b>41%</b><small>Of that run with the command saturated</small></div>
       </div>
 
       <div class="prose" style="margin-top:1.8rem">
-        <p>We did not meet our own stability criterion, which asked for ±5° sustained over 20 seconds. One run in seven cleared it. With a sample that small the honest statement of the success rate is a confidence interval, not a percentage: <strong>3% to 51%</strong>.</p>
-        <p>But the reason the other six ended is the more interesting number. <strong>Not one of the seven ended with the marker falling over.</strong> Six ended because the arm reached its travel limit and the firmware stopped the run; the seventh, the 53-second one, ended when the control loop missed its deadline and the safety interrupt took over. The controller was never losing the marker. It was running out of arm.</p>
+        <p>The stability criterion was ±5° sustained over 20 seconds. <strong>No run met it.</strong> One of the seven lasted longer than 20 seconds, with 69% of its best 20-second window inside ±5°.</p>
+        <p>Stop reasons: six runs ended at the arm's travel limit, one at a missed control deadline. <strong>None ended with the marker falling.</strong></p>
       </div>
 
       <figure class="plot">
@@ -588,12 +615,7 @@ footer small{font-size:.78rem;line-height:1.7}
         <figcaption>The 53-second run, in full. The marker stays inside ±5° for 61% of it. The arm, meanwhile, settles around −26° and stays there. That is the signature of a marker zero set slightly off true: the gain on the marker angle is nineteen times the gain on the arm angle, so the 1.2° of average lean in this run buys about −23° of standing arm offset. The next section takes that apart. The command spends 41% of the run pinned against its 60 rad/s² ceiling, so for nearly half the run the controller had nothing left to give.</figcaption>
       </figure>
 
-      <div class="evidence">LQR v4 · 7 trials · median 1.4 s · max 53.42 s · stop reasons: arm travel limit ×6, control stall ×1</div>
-
-      <div class="prose" style="margin-top:1.4rem">
-        <p class="sub">A number we are deliberately not claiming</p>
-        <p>In four of the seven trials the marker ended up standing on its own at rest after the controller stopped — once for 158 seconds. That is the marker balancing on its flat end, not the control system working, so it is excluded from every figure above. It is reported here because leaving it out entirely would misrepresent the logs.</p>
-      </div>
+      <div class="evidence">LQR v4 · 7 trials · median 1.4 s · max 53.42 s · stop reasons: arm travel limit ×6, control stall ×1<br>excluded: marker standing at rest after the run (4 trials, up to 158 s) — not controlled hold</div>
     </div>
 
     <div class="story">
@@ -716,12 +738,7 @@ footer small{font-size:.78rem;line-height:1.7}
         <figcaption>A successful catch. The marker is handed over at −2.7°, almost exactly upright — but the arm arrives at −72.9°, three and a half degrees from the limit that stops the run. Pumping energy into the marker costs arm travel, and the swing-up spends nearly all of it getting there. The LQR inherits a marker in good shape and no room to move, and the balance ends 0.59 s later.</figcaption>
       </figure>
 
-      <div class="evidence">47 swing-up attempts · 4 catches · catches arrive at θ = ±65° to ±73°, guard at ±76.4° · 29 sensor resets in the session</div>
-
-      <div class="prose" style="margin-top:1.4rem">
-        <p class="sub">Another number we are not claiming</p>
-        <p>The same log contains twelve more events the firmware recorded as catches. All twelve came from a run where the zero had been set with the marker hanging rather than upright, so the controller believed a hanging marker was already balanced. They are excluded. The four above are the ones where the marker was genuinely at the top.</p>
-      </div>
+      <div class="evidence">47 swing-up attempts · 4 catches · catches arrive at θ = ±65° to ±73°, guard at ±76.4° · 29 sensor resets in the session<br>excluded: 12 further events logged as catches, all against a mis-set zero</div>
     </div>
   </div>
 </section>
@@ -729,10 +746,6 @@ footer small{font-size:.78rem;line-height:1.7}
 <section id="debug">
   <div class="wrap">
     <div class="mark"><span class="num">07</span><h2>Debugging</h2></div>
-    <div class="prose">
-      <p>Each of these cost us days, and each was found by measuring rather than guessing. They are the most useful part of the project.</p>
-    </div>
-
     <div class="story">
       <h3>Inverted sign</h3>
       <div class="split">
@@ -839,6 +852,1799 @@ footer small{font-size:.78rem;line-height:1.7}
   </div>
 </section>
 
+<section id="code">
+  <div class="wrap">
+    <div class="mark"><span class="num">11</span><h2>The firmware</h2></div>
+    <div class="prose">
+      <p>Both versions as flashed, in full. <strong>v4</strong> is the balance controller — the LQR, the stepper interrupt and the safety limits — and is the version every trial in the data section was run on. <strong>v6</strong> keeps that balance loop untouched and adds the energy swing-up in front of it, so the machine can start from the marker hanging; it is the version behind the swing-up figures.</p>
+      <p>Teensy 4.0, Arduino framework, one file each. The only dependencies are <span class="mono">Adafruit_BNO08x</span> and <span class="mono">Wire</span>.</p>
+    </div>
+
+    <div class="codebox">
+      <div class="codebar">
+        <div class="ctabs" role="tablist" aria-label="Firmware version">
+          <button class="ctab is-on" type="button" role="tab" aria-selected="true" data-t="v4">balance_v4.ino</button>
+          <button class="ctab" type="button" role="tab" aria-selected="false" data-t="v6">balance_v6.ino</button>
+        </div>
+        <span class="cmeta" data-m="v4">356 lines · LQR balance</span>
+        <span class="cmeta" data-m="v6" hidden>530 lines · + energy swing-up</span>
+        <button class="ccopy" type="button">Copy</button>
+      </div>
+      <div class="codewrap" data-p="v4"><div class="cgut" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+270
+271
+272
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313
+314
+315
+316
+317
+318
+319
+320
+321
+322
+323
+324
+325
+326
+327
+328
+329
+330
+331
+332
+333
+334
+335
+336
+337
+338
+339
+340
+341
+342
+343
+344
+345
+346
+347
+348
+349
+350
+351
+352
+353
+354
+355
+356</div><pre class="ccode"><code><i class=c>// balance_v4.ino (balance_v3 + PHIDOT_SIGN flipped + K from hanging test)  -  ECE 155 marker balancer</i>
+<i class=c>// Teensy 4.0 + BNO085 (Gyro-Integrated Rotation Vector) + NEMA17 / IDC1-42 driver</i>
+<i class=c>//</i>
+<i class=c>// Control: u = theta_ddot = -K * [theta, phi, theta_dot, phi_dot, u_prev]</i>
+<i class=c>//   theta     from step count            (rad)</i>
+<i class=c>//   theta_dot from commanded step rate   (rad/s)  - exact for a stepper that isn&#x27;t skipping</i>
+<i class=c>//   phi       from IMU quaternion        (rad)</i>
+<i class=c>//   phi_dot   from IMU gyro, pivot axis  (rad/s)</i>
+<i class=c>// A 50 kHz IntervalTimer integrates u -&gt; step rate -&gt; STEP pulses (ZOH on acceleration,</i>
+<i class=c>// matching the c2d(...,&#x27;zoh&#x27;) design in furuta_lqr.m).</i>
+<i class=c>//</i>
+<i class=c>// SIGN CONVENTION (must match the model):</i>
+<i class=c>//   +theta = direction the arm moves when you send &#x27;+&#x27;</i>
+<i class=c>//   +phi   = marker leaning toward the +theta direction of travel</i>
+<i class=c>//   Check: while the arm accelerates &#x27;+&#x27;, phi should dip NEGATIVE (marker lags behind).</i>
+<i class=c>//</i>
+<i class=c>// Serial commands (115200, newline doesn&#x27;t matter):</i>
+<i class=c>//   z  tare phi = 0 (hold marker exactly upright first)</i>
+<i class=c>//   +  jog arm +10 deg      -  jog arm -10 deg     0  set theta = 0 here</i>
+<i class=c>//   g  arm: balancing starts automatically once |phi| &lt; START_DEG (hold it, then let go)</i>
+<i class=c>//   s  stop (decelerate to rest)        p  print config</i>
+<i class=c>//</i>
+<i class=c>// Wiring: see project_handoff_summary.md Section 5. Set BUFFERED below to match.</i>
+
+<i class=p>#include</i> &lt;Adafruit_BNO08x.h&gt;
+<i class=p>#include</i> &lt;Wire.h&gt;
+
+<i class=c>// ===================== CONFIG =====================</i>
+<i class=c>// --- gains from furuta_lqr.m (paste the printed line here) ---</i>
+<i class=k>const</i> <i class=k>float</i> K[<i class=n>5</i>] = {-<i class=n>13.2033f</i>, -<i class=n>250.3295f</i>, -<i class=n>9.4069f</i>, -<i class=n>20.9739f</i>, <i class=n>0.13680f</i>};   <i class=c>// r = 0.15 m, L_eff = 0.084 m, zeta = 0.10 (hanging test)</i>
+<i class=k>const</i> <i class=k>float</i> TS_S = <i class=n>0.005f</i>;                 <i class=c>// control period, must match Ts in the .m file</i>
+<i class=k>const</i> <i class=k>uint32_t</i> TS_US = (<i class=k>uint32_t</i>)(TS_S * <i class=n>1e6f</i> + <i class=n>0.5f</i>);
+
+<i class=c>// --- driver wiring ---</i>
+<i class=p>#define</i> BUFFERED     <i class=n>0</i>     <i class=c>// 0 = direct to opto, XCOM-&gt;3V3, active LOW (stepper_test.ino wiring)</i>
+                           <i class=c>// 1 = through 2N3904/2N7000 buffers, active HIGH</i>
+<i class=k>const</i> <i class=k>int</i> STEP_PIN = <i class=n>2</i>;
+<i class=k>const</i> <i class=k>int</i> DIR_PIN  = <i class=n>3</i>;
+<i class=k>const</i> <i class=k>bool</i> DIR_INVERT = <i class=k>false</i>;  <i class=c>// flip if &#x27;+&#x27; should move the other way</i>
+<i class=k>const</i> <i class=k>int</i> STEPS_PER_REV = <i class=n>1600</i>; <i class=c>// DIP switch setting</i>
+
+<i class=c>// --- limits ---</i>
+<i class=k>const</i> <i class=k>float</i> UMAX_RAD_S2   = <i class=n>60.0f</i>;   <i class=c>// arm accel limit   (set ~70% of tested max)</i>
+<i class=k>const</i> <i class=k>float</i> VMAX_RAD_S    = <i class=n>8.0f</i>;    <i class=c>// arm speed limit   (set ~70% of tested max)</i>
+<i class=k>const</i> <i class=k>float</i> BRAKE_RAD_S2  = <i class=n>40.0f</i>;   <i class=c>// decel used when stopping</i>
+<i class=k>const</i> <i class=k>float</i> THETA_LIM_DEG = <i class=n>90.0f</i>;   <i class=c>// soft limit: controller trips beyond this</i>
+<i class=k>const</i> <i class=k>float</i> THETA_HARD_DEG = <i class=n>150.0f</i>; <i class=c>// ISR refuses to step beyond this (wire loop!)</i>
+<i class=k>const</i> <i class=k>float</i> PHI_TRIP_DEG  = <i class=n>25.0f</i>;   <i class=c>// marker fell: stop</i>
+<i class=k>const</i> <i class=k>float</i> START_DEG     = <i class=n>2.0f</i>;    <i class=c>// &#x27;g&#x27; waits until |phi| below this</i>
+<i class=k>const</i> <i class=k>uint32_t</i> IMU_STALE_US = <i class=n>20000</i>; <i class=c>// no IMU sample for 20 ms while balancing -&gt; stop</i>
+
+<i class=c>// --- IMU (same meaning as imu_phi_v3.ino; re-verify once mounted on the holder) ---</i>
+<i class=p>#define</i> BNO08X_RESET -<i class=n>1</i>
+<i class=p>#define</i> PIVOT_AXIS   <i class=n>0</i>
+<i class=p>#define</i> MARKER_AXIS  <i class=n>2</i>
+<i class=p>#define</i> PHI_SIGN     <i class=n>1.0f</i>
+<i class=p>#define</i> PHIDOT_SIGN  -<i class=n>1.0f</i>   <i class=c>// log showed phidot opposite to d(phi)/dt (corr -0.99)</i>
+<i class=p>#define</i> IMU_REPORT_US <i class=n>5000</i>      <i class=c>// 200 Hz; 2500 = 400 Hz if the rate line says it keeps up</i>
+<i class=p>#define</i> I2C_HZ       <i class=n>400000</i>
+
+<i class=p>#define</i> LOG_EVERY    <i class=n>4</i>          <i class=c>// print a CSV row every N control ticks (4 -&gt; 50 Hz)</i>
+<i class=c>// ==================================================</i>
+
+<i class=k>const</i> <i class=k>float</i> STEPS_PER_RAD = STEPS_PER_REV / (<i class=n>2.0f</i> * PI);
+<i class=k>const</i> <i class=k>uint8_t</i> PIN_ON  = BUFFERED ? <i class=k>HIGH</i> : <i class=k>LOW</i>;
+<i class=k>const</i> <i class=k>uint8_t</i> PIN_OFF = BUFFERED ? <i class=k>LOW</i>  : <i class=k>HIGH</i>;
+
+<i class=c>// ---------------- stepper ISR ----------------</i>
+IntervalTimer stepTimer;
+<i class=k>const</i> <i class=k>float</i> TICK_S = <i class=n>20e-6f</i>;                 <i class=c>// 50 kHz</i>
+<i class=k>volatile</i> <i class=k>float</i>   accCmd = <i class=n>0</i>;                 <i class=c>// steps/s^2 (written by loop)</i>
+<i class=k>volatile</i> <i class=k>bool</i>    braking = <i class=k>true</i>;             <i class=c>// true -&gt; ignore accCmd, decelerate to 0</i>
+<i class=k>volatile</i> <i class=k>float</i>   vel = <i class=n>0</i>;                    <i class=c>// steps/s</i>
+<i class=k>volatile</i> <i class=k>int32_t</i> pos = <i class=n>0</i>;                    <i class=c>// steps</i>
+<i class=k>volatile</i> <i class=k>float</i>   phaseAcc = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>int8_t</i>  curDir = <i class=n>0</i>;                 <i class=c>// +1 / -1 / 0 unknown</i>
+<i class=k>volatile</i> <i class=k>uint8_t</i> dirHold = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>bool</i>    pulseOn = <i class=k>false</i>;
+<i class=k>volatile</i> <i class=k>uint32_t</i> lastCtrlUs = <i class=n>0</i>;            <i class=c>// updated every control tick; ISR deadman</i>
+<i class=k>const</i> <i class=k>float</i> VMAX_STEPS  = VMAX_RAD_S * STEPS_PER_RAD;
+<i class=k>const</i> <i class=k>float</i> BRAKE_STEPS = BRAKE_RAD_S2 * STEPS_PER_RAD;
+<i class=k>const</i> <i class=k>int32_t</i> HARD_STEPS = (<i class=k>int32_t</i>)(THETA_HARD_DEG * PI / <i class=n>180.0f</i> * STEPS_PER_RAD);
+
+<i class=k>void</i> setDir(<i class=k>int8_t</i> d) {
+  <i class=k>bool</i> fwd = (d &gt; <i class=n>0</i>) != DIR_INVERT;
+  digitalWriteFast(DIR_PIN, fwd ? PIN_ON : PIN_OFF);
+  curDir = d;
+  dirHold = <i class=n>3</i>;                               <i class=c>// &gt;= 60 us DIR setup before next pulse</i>
+}
+
+<i class=k>void</i> stepISR() {
+  <i class=k>if</i> (pulseOn) { digitalWriteFast(STEP_PIN, PIN_OFF); pulseOn = <i class=k>false</i>; }
+
+  <i class=k>float</i> a;
+  <i class=k>if</i> (braking) {
+    <i class=k>if</i> (vel &gt; BRAKE_STEPS * TICK_S)       a = -BRAKE_STEPS;
+    <i class=k>else</i> <i class=k>if</i> (vel &lt; -BRAKE_STEPS * TICK_S) a =  BRAKE_STEPS;
+    <i class=k>else</i> { vel = <i class=n>0</i>; a = <i class=n>0</i>; }
+  } <i class=k>else</i> {
+    <i class=c>// deadman: if the control loop stops updating, never keep integrating a stale accCmd</i>
+    <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - lastCtrlUs) &gt; <i class=n>4</i> * TS_US) { braking = <i class=k>true</i>; a = <i class=n>0</i>; }
+    <i class=k>else</i> a = accCmd;
+  }
+  vel += a * TICK_S;
+  <i class=k>if</i> (vel &gt;  VMAX_STEPS) vel =  VMAX_STEPS;
+  <i class=k>if</i> (vel &lt; -VMAX_STEPS) vel = -VMAX_STEPS;
+  <i class=k>if</i> ((pos &gt;=  HARD_STEPS &amp;&amp; vel &gt; <i class=n>0</i>) || (pos &lt;= -HARD_STEPS &amp;&amp; vel &lt; <i class=n>0</i>)) vel = <i class=n>0</i>;
+
+  phaseAcc += vel * TICK_S;
+  <i class=k>if</i> (phaseAcc &gt; <i class=n>2.0f</i>)  phaseAcc = <i class=n>2.0f</i>;     <i class=c>// never burst more than one queued step</i>
+  <i class=k>if</i> (phaseAcc &lt; -<i class=n>2.0f</i>) phaseAcc = -<i class=n>2.0f</i>;
+
+  <i class=k>if</i> (dirHold) { dirHold--; <i class=k>return</i>; }
+  <i class=k>if</i> (pulseOn) <i class=k>return</i>;
+  <i class=k>if</i> (phaseAcc &gt;= <i class=n>1.0f</i>) {
+    <i class=k>if</i> (curDir != <i class=n>1</i>) { setDir(<i class=n>1</i>); <i class=k>return</i>; }
+    digitalWriteFast(STEP_PIN, PIN_ON); pulseOn = <i class=k>true</i>;   <i class=c>// 20 us pulse (&gt; 2.5 us)</i>
+    pos++; phaseAcc -= <i class=n>1.0f</i>;
+  } <i class=k>else</i> <i class=k>if</i> (phaseAcc &lt;= -<i class=n>1.0f</i>) {
+    <i class=k>if</i> (curDir != -<i class=n>1</i>) { setDir(-<i class=n>1</i>); <i class=k>return</i>; }
+    digitalWriteFast(STEP_PIN, PIN_ON); pulseOn = <i class=k>true</i>;
+    pos--; phaseAcc += <i class=n>1.0f</i>;
+  }
+}
+
+<i class=k>void</i> readStepper(<i class=k>int32_t</i> &amp;p, <i class=k>float</i> &amp;v) {
+  noInterrupts(); p = pos; v = vel; interrupts();
+}
+
+<i class=c>// ---------------- IMU ----------------</i>
+Adafruit_BNO08x bno(BNO08X_RESET);
+sh2_SensorValue_t sv;
+<i class=k>float</i> q[<i class=n>4</i>] = {<i class=n>1</i>, <i class=n>0</i>, <i class=n>0</i>, <i class=n>0</i>};
+<i class=k>float</i> omega[<i class=n>3</i>] = {<i class=n>0</i>, <i class=n>0</i>, <i class=n>0</i>};
+<i class=k>float</i> phiRaw = <i class=n>0</i>, phiOffset = <i class=n>0</i>, phi = <i class=n>0</i>, phidot = <i class=n>0</i>;   <i class=c>// rad, rad/s</i>
+<i class=k>bool</i>  phiValid = <i class=k>false</i>;
+<i class=k>uint32_t</i> tImu = <i class=n>0</i>, nImu = <i class=n>0</i>, maxGapUs = <i class=n>0</i>, resets = <i class=n>0</i>;
+<i class=k>uint32_t</i> lastImuMs = <i class=n>0</i>;
+
+<i class=k>float</i> wrapPi(<i class=k>float</i> a) {
+  <i class=k>while</i> (a &gt;  PI) a -= <i class=n>2</i> * PI;
+  <i class=k>while</i> (a &lt; -PI) a += <i class=n>2</i> * PI;
+  <i class=k>return</i> a;
+}
+
+<i class=k>void</i> computePhi() {
+  <i class=k>float</i> w = q[<i class=n>0</i>], x = q[<i class=n>1</i>], y = q[<i class=n>2</i>], z = q[<i class=n>3</i>];
+  <i class=k>float</i> R[<i class=n>3</i>][<i class=n>3</i>] = {
+    {<i class=n>1</i> - <i class=n>2</i> * (y * y + z * z), <i class=n>2</i> * (x * y - z * w),     <i class=n>2</i> * (x * z + y * w)},
+    {<i class=n>2</i> * (x * y + z * w),     <i class=n>1</i> - <i class=n>2</i> * (x * x + z * z), <i class=n>2</i> * (y * z - x * w)},
+    {<i class=n>2</i> * (x * z - y * w),     <i class=n>2</i> * (y * z + x * w),     <i class=n>1</i> - <i class=n>2</i> * (x * x + y * y)}
+  };
+  <i class=k>float</i> pw[<i class=n>3</i>], mw[<i class=n>3</i>];
+  <i class=k>for</i> (<i class=k>int</i> a = <i class=n>0</i>; a &lt; <i class=n>3</i>; a++) { pw[a] = R[a][PIVOT_AXIS]; mw[a] = R[a][MARKER_AXIS]; }
+  <i class=k>float</i> nx = -pw[<i class=n>1</i>], ny = pw[<i class=n>0</i>];
+  <i class=k>float</i> nn = sqrtf(nx * nx + ny * ny);
+  <i class=k>if</i> (nn &lt; <i class=n>0.3f</i>) { phiValid = <i class=k>false</i>; <i class=k>return</i>; }
+  nx /= nn; ny /= nn;
+  <i class=k>float</i> s = mw[<i class=n>0</i>] * nx + mw[<i class=n>1</i>] * ny;
+  phiRaw = atan2f(s, mw[<i class=n>2</i>]) * PHI_SIGN;
+  phi    = wrapPi(phiRaw - phiOffset);
+  phidot = omega[PIVOT_AXIS] * PHIDOT_SIGN;   <i class=c>// pivot axis is horizontal, so arm yaw</i>
+  phiValid = <i class=k>true</i>;                            <i class=c>// rate does not leak into it</i>
+}
+
+<i class=k>void</i> setReports() {
+  <i class=k>if</i> (!bno.enableReport(SH2_GYRO_INTEGRATED_RV, IMU_REPORT_US))
+    Serial.println(<i class=s>&quot;# could not enable gyro integrated RV&quot;</i>);
+}
+
+<i class=k>bool</i> startIMU() {
+  Wire.begin();
+  Wire.setClock(I2C_HZ);
+  <i class=k>if</i> (!bno.begin_I2C(<i class=n>0x4A</i>, &amp;Wire)) <i class=k>return</i> <i class=k>false</i>;
+  setReports();
+  <i class=k>return</i> <i class=k>true</i>;
+}
+
+<i class=k>void</i> pollIMU() {
+  <i class=k>if</i> (bno.wasReset()) { resets++; setReports(); Serial.println(<i class=s>&quot;# IMU was reset&quot;</i>); }
+  <i class=c>// Bounded: an unbounded while() can spin forever if the IMU streams as fast as we</i>
+  <i class=c>// drain it, starving the control tick (this froze imu_motor_demo.ino).</i>
+  <i class=k>for</i> (<i class=k>int</i> n = <i class=n>0</i>; n &lt; <i class=n>8</i> &amp;&amp; bno.getSensorEvent(&amp;sv); n++) {
+    <i class=k>if</i> (sv.sensorId != SH2_GYRO_INTEGRATED_RV) <i class=k>continue</i>;
+    <i class=k>uint32_t</i> now = micros();
+    <i class=k>uint32_t</i> gap = now - tImu;
+    <i class=k>if</i> (gap &gt; maxGapUs) maxGapUs = gap;
+    tImu = now; nImu++; lastImuMs = millis();
+    q[<i class=n>0</i>] = sv.un.gyroIntegratedRV.real;
+    q[<i class=n>1</i>] = sv.un.gyroIntegratedRV.i;
+    q[<i class=n>2</i>] = sv.un.gyroIntegratedRV.j;
+    q[<i class=n>3</i>] = sv.un.gyroIntegratedRV.k;
+    omega[<i class=n>0</i>] = sv.un.gyroIntegratedRV.angVelX;
+    omega[<i class=n>1</i>] = sv.un.gyroIntegratedRV.angVelY;
+    omega[<i class=n>2</i>] = sv.un.gyroIntegratedRV.angVelZ;
+    computePhi();
+  }
+}
+
+<i class=c>// ---------------- modes ----------------</i>
+<i class=k>enum</i> Mode { IDLE, JOG, ARMED, BALANCE };
+Mode mode = IDLE;
+<i class=k>const</i> <i class=k>char</i> *modeName[] = {<i class=s>&quot;IDLE&quot;</i>, <i class=s>&quot;JOG&quot;</i>, <i class=s>&quot;ARMED&quot;</i>, <i class=s>&quot;BALANCE&quot;</i>};
+<i class=k>float</i> jogTarget = <i class=n>0</i>;          <i class=c>// rad</i>
+<i class=k>float</i> uPrev = <i class=n>0</i>, uLog = <i class=n>0</i>;
+<i class=k>const</i> <i class=k>char</i> *lastTrip = <i class=s>&quot;none&quot;</i>;
+
+<i class=k>void</i> stopMotor(<i class=k>const</i> <i class=k>char</i> *why) {
+  braking = <i class=k>true</i>; accCmd = <i class=n>0</i>; uPrev = <i class=n>0</i>;
+  <i class=k>if</i> (mode == BALANCE || mode == ARMED || mode == JOG) {
+    Serial.print(<i class=s>&quot;# STOP: &quot;</i>); Serial.println(why);
+  }
+  lastTrip = why;
+  mode = IDLE;
+}
+
+<i class=k>void</i> printConfig() {
+  Serial.print(<i class=s>&quot;# K = &quot;</i>);
+  <i class=k>for</i> (<i class=k>int</i> i = <i class=n>0</i>; i &lt; <i class=n>5</i>; i++) { Serial.print(K[i], <i class=n>4</i>); Serial.print(i &lt; <i class=n>4</i> ? <i class=s>&quot;, &quot;</i> : <i class=s>&quot;\n&quot;</i>); }
+  Serial.print(<i class=s>&quot;# Ts_us=&quot;</i>); Serial.print(TS_US);
+  Serial.print(<i class=s>&quot; UMAX=&quot;</i>); Serial.print(UMAX_RAD_S2);
+  Serial.print(<i class=s>&quot; VMAX=&quot;</i>); Serial.print(VMAX_RAD_S);
+  Serial.print(<i class=s>&quot; BUFFERED=&quot;</i>); Serial.print(BUFFERED);
+  Serial.print(<i class=s>&quot; last trip: &quot;</i>); Serial.println(lastTrip);
+}
+
+<i class=k>void</i> handleSerial(<i class=k>float</i> theta) {
+  <i class=k>while</i> (Serial.available()) {
+    <i class=k>char</i> c = Serial.read();
+    <i class=k>switch</i> (c) {
+      <i class=k>case</i> <i class=s>&#x27;z&#x27;</i>: phiOffset = phiRaw; Serial.println(<i class=s>&quot;# phi tared&quot;</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;0&#x27;</i>:
+        <i class=k>if</i> (mode == IDLE) { noInterrupts(); pos = <i class=n>0</i>; phaseAcc = <i class=n>0</i>; interrupts(); Serial.println(<i class=s>&quot;# theta zeroed&quot;</i>); }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;+&#x27;</i>: <i class=k>case</i> <i class=s>&#x27;-&#x27;</i>:
+        <i class=k>if</i> (mode == IDLE || mode == JOG) {
+          jogTarget = theta + (c == <i class=s>&#x27;+&#x27;</i> ? <i class=n>1</i> : -<i class=n>1</i>) * <i class=n>10.0f</i> * PI / <i class=n>180.0f</i>;
+          braking = <i class=k>false</i>; mode = JOG;
+        }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;h&#x27;</i>:   <i class=c>// home: drive theta back to 0 (only while idle or jogging)</i>
+        <i class=k>if</i> (mode == IDLE || mode == JOG) {
+          jogTarget = <i class=n>0</i>;
+          braking = <i class=k>false</i>; mode = JOG;
+          Serial.println(<i class=s>&quot;# homing to theta = 0&quot;</i>);
+        }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;g&#x27;</i>:
+        <i class=k>if</i> (mode == IDLE) { mode = ARMED; Serial.println(<i class=s>&quot;# ARMED: hold marker upright, release when it starts&quot;</i>); }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;s&#x27;</i>: stopMotor(<i class=s>&quot;user&quot;</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;p&#x27;</i>: printConfig(); <i class=k>break</i>;
+    }
+  }
+}
+
+<i class=c>// ---------------- setup / loop ----------------</i>
+<i class=k>uint32_t</i> tCtrl = <i class=n>0</i>, tRate = <i class=n>0</i>, tick = <i class=n>0</i>;
+
+<i class=k>void</i> setup() {
+  digitalWrite(STEP_PIN, PIN_OFF);
+  digitalWrite(DIR_PIN, PIN_OFF);
+  pinMode(STEP_PIN, <i class=k>OUTPUT</i>);
+  pinMode(DIR_PIN, <i class=k>OUTPUT</i>);
+  Serial.begin(<i class=n>115200</i>);
+  <i class=k>while</i> (!Serial &amp;&amp; millis() &lt; <i class=n>3000</i>) {}
+
+  <i class=k>if</i> (!startIMU()) {
+    Serial.println(<i class=s>&quot;# BNO085 not found. Check wiring / power-cycle USB.&quot;</i>);
+    <i class=k>while</i> (<i class=n>1</i>) delay(<i class=n>10</i>);
+  }
+  Serial.println(<i class=s>&quot;# BNO085 found&quot;</i>);
+  stepTimer.begin(stepISR, TICK_S * <i class=n>1e6f</i>);
+  stepTimer.priority(<i class=n>64</i>);   <i class=c>// above USB/I2C so pulses stay evenly spaced</i>
+  printConfig();
+  Serial.println(<i class=s>&quot;t_ms,mode,theta_deg,phi_deg,thetadot_dps,phidot_dps,u&quot;</i>);
+  tCtrl = micros(); tRate = millis(); lastImuMs = millis();
+}
+
+<i class=k>void</i> loop() {
+  pollIMU();
+
+  <i class=c>// IMU watchdog (only restart while the motor is not balancing)</i>
+  <i class=k>if</i> (millis() - lastImuMs &gt; <i class=n>1000</i>) {
+    stopMotor(<i class=s>&quot;IMU silent 1 s&quot;</i>);
+    Serial.println(<i class=s>&quot;# restarting IMU&quot;</i>);
+    delay(<i class=n>300</i>);
+    <i class=k>if</i> (startIMU()) Serial.println(<i class=s>&quot;# IMU restarted&quot;</i>);
+    lastImuMs = millis();
+  }
+
+  <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - tCtrl) &lt; TS_US) <i class=k>return</i>;
+  tCtrl += TS_US;
+  <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - tCtrl) &gt; <i class=n>10</i> * TS_US) tCtrl = micros();   <i class=c>// resync after a stall</i>
+
+  lastCtrlUs = micros();
+  <i class=k>if</i> ((mode == BALANCE || mode == JOG) &amp;&amp; braking) stopMotor(<i class=s>&quot;control stalled (deadman)&quot;</i>);
+
+  <i class=k>int32_t</i> p; <i class=k>float</i> v;
+  readStepper(p, v);
+  <i class=k>float</i> theta    = p / STEPS_PER_RAD;
+  <i class=k>float</i> thetadot = v / STEPS_PER_RAD;
+  handleSerial(theta);
+
+  <i class=k>float</i> u = <i class=n>0</i>;
+  <i class=k>switch</i> (mode) {
+    <i class=k>case</i> IDLE:
+      <i class=k>break</i>;
+
+    <i class=k>case</i> JOG: {   <i class=c>// critically damped PD to the jog target</i>
+      <i class=k>float</i> err = jogTarget - theta;
+      u = <i class=n>40.0f</i> * err - <i class=n>12.6f</i> * thetadot;
+      u = constrain(u, -<i class=n>20.0f</i>, <i class=n>20.0f</i>);
+      accCmd = u * STEPS_PER_RAD;
+      <i class=k>if</i> (fabsf(err) &lt; <i class=n>0.2f</i> * PI / <i class=n>180.0f</i> &amp;&amp; fabsf(thetadot) &lt; <i class=n>0.05f</i>) { braking = <i class=k>true</i>; mode = IDLE; }
+      <i class=k>break</i>;
+    }
+
+    <i class=k>case</i> ARMED:
+      <i class=k>if</i> (phiValid &amp;&amp; fabsf(phi) &lt; START_DEG * PI / <i class=n>180.0f</i>) {
+        uPrev = <i class=n>0</i>; braking = <i class=k>false</i>; mode = BALANCE;
+        Serial.println(<i class=s>&quot;# BALANCE&quot;</i>);
+      }
+      <i class=k>break</i>;
+
+    <i class=k>case</i> BALANCE: {
+      <i class=k>if</i> (!phiValid)                                          { stopMotor(<i class=s>&quot;phi invalid&quot;</i>); <i class=k>break</i>; }
+      <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - tImu) &gt; IMU_STALE_US)          { stopMotor(<i class=s>&quot;IMU stale&quot;</i>); <i class=k>break</i>; }
+      <i class=k>if</i> (fabsf(phi) &gt; PHI_TRIP_DEG * PI / <i class=n>180.0f</i>)            { stopMotor(<i class=s>&quot;marker fell&quot;</i>); <i class=k>break</i>; }
+      <i class=k>if</i> (fabsf(theta) &gt; THETA_LIM_DEG * PI / <i class=n>180.0f</i>)         { stopMotor(<i class=s>&quot;theta limit&quot;</i>); <i class=k>break</i>; }
+      u = -(K[<i class=n>0</i>] * theta + K[<i class=n>1</i>] * phi + K[<i class=n>2</i>] * thetadot + K[<i class=n>3</i>] * phidot + K[<i class=n>4</i>] * uPrev);
+      u = constrain(u, -UMAX_RAD_S2, UMAX_RAD_S2);
+      accCmd = u * STEPS_PER_RAD;
+      uPrev = u;
+      <i class=k>break</i>;
+    }
+  }
+  uLog = u;
+
+  <i class=k>if</i> (++tick % LOG_EVERY == <i class=n>0</i>) {
+    Serial.print(millis()); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(modeName[mode]); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(theta * RAD_TO_DEG, <i class=n>2</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(phi * RAD_TO_DEG, <i class=n>2</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(thetadot * RAD_TO_DEG, <i class=n>1</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(phidot * RAD_TO_DEG, <i class=n>1</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.println(uLog, <i class=n>2</i>);
+  }
+
+  <i class=k>if</i> (millis() - tRate &gt;= <i class=n>1000</i>) {
+    Serial.print(<i class=s>&quot;# imu_rate=&quot;</i>); Serial.print(nImu);
+    Serial.print(<i class=s>&quot; Hz maxGap_ms=&quot;</i>); Serial.print(maxGapUs / <i class=n>1000.0f</i>, <i class=n>2</i>);
+    Serial.print(<i class=s>&quot; resets=&quot;</i>); Serial.println(resets);
+    nImu = <i class=n>0</i>; maxGapUs = <i class=n>0</i>; tRate += <i class=n>1000</i>;
+  }
+}</code></pre></div>
+      <div class="codewrap" data-p="v6" hidden><div class="cgut" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+270
+271
+272
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313
+314
+315
+316
+317
+318
+319
+320
+321
+322
+323
+324
+325
+326
+327
+328
+329
+330
+331
+332
+333
+334
+335
+336
+337
+338
+339
+340
+341
+342
+343
+344
+345
+346
+347
+348
+349
+350
+351
+352
+353
+354
+355
+356
+357
+358
+359
+360
+361
+362
+363
+364
+365
+366
+367
+368
+369
+370
+371
+372
+373
+374
+375
+376
+377
+378
+379
+380
+381
+382
+383
+384
+385
+386
+387
+388
+389
+390
+391
+392
+393
+394
+395
+396
+397
+398
+399
+400
+401
+402
+403
+404
+405
+406
+407
+408
+409
+410
+411
+412
+413
+414
+415
+416
+417
+418
+419
+420
+421
+422
+423
+424
+425
+426
+427
+428
+429
+430
+431
+432
+433
+434
+435
+436
+437
+438
+439
+440
+441
+442
+443
+444
+445
+446
+447
+448
+449
+450
+451
+452
+453
+454
+455
+456
+457
+458
+459
+460
+461
+462
+463
+464
+465
+466
+467
+468
+469
+470
+471
+472
+473
+474
+475
+476
+477
+478
+479
+480
+481
+482
+483
+484
+485
+486
+487
+488
+489
+490
+491
+492
+493
+494
+495
+496
+497
+498
+499
+500
+501
+502
+503
+504
+505
+506
+507
+508
+509
+510
+511
+512
+513
+514
+515
+516
+517
+518
+519
+520
+521
+522
+523
+524
+525
+526
+527
+528
+529
+530</div><pre class="ccode"><code><i class=c>// balance_v6.ino  (balance_v5 + swing-up por energia + recentrado automatico)  -  ECE 155 marker balancer</i>
+<i class=c>// Teensy 4.0 + BNO085 (Gyro-Integrated Rotation Vector) + NEMA17 / IDC1-42 driver</i>
+<i class=c>//</i>
+<i class=c>// QUE CAMBIA RESPECTO A v5</i>
+<i class=c>//   1) Al llegar al limite de theta ya no se detiene: recentra el brazo y vuelve a intentar.</i>
+<i class=c>//   2) SWINGUP: levanta el marcador desde cualquier posicion (incluso colgando) con control por energia.</i>
+<i class=c>//   3) Ciclo autonomo: RECENTER -&gt; SWINGUP -&gt; BALANCE -&gt; (se cae) -&gt; RECENTER -&gt; ...</i>
+<i class=c>//   4) kE y Eref se ajustan por serial en vivo, sin recompilar (para calibrar contra la friccion real).</i>
+<i class=c>//</i>
+<i class=c>// EL LAZO DE BALANCE NO SE TOCO. &#x27;g&#x27; sigue haciendo exactamente lo de v5.</i>
+<i class=c>//</i>
+<i class=c>// --------------------------------------------------------------------------------------</i>
+<i class=c>// LIMITES DE MOVIMIENTO - como se garantizan (tres capas independientes)</i>
+<i class=c>//</i>
+<i class=c>//   Capa 3 (ISR, ultima linea):  pos nunca pasa +/-THETA_HARD_DEG = 150 deg. El ISR</i>
+<i class=c>//                                simplemente deja de emitir pasos. Sin cambios respecto a v5.</i>
+<i class=c>//   Capa 2 (trip por modo):      SWINGUP aborta y recentra si |theta| &gt; THETA_SWING_TRIP = 115.</i>
+<i class=c>//                                BALANCE aborta y recentra si |theta| &gt; THETA_LIM_DEG = 125.</i>
+<i class=c>//   Capa 1 (guardia predictiva): dentro de SWINGUP, u se invierte a -UMAX en cuanto la</i>
+<i class=c>//                                POSICION PROYECTADA theta + thetadot*|thetadot|/(2*UMAX)</i>
+<i class=c>//                                (= donde quedaria el brazo si frenara ahora a UMAX)</i>
+<i class=c>//                                pasa de TH_SW. TH_SW se CALCULA en setup() a partir de</i>
+<i class=c>//                                UMAX, VMAX y THETA_SWING_TRIP, asi que sigue siendo</i>
+<i class=c>//                                correcto si cambias esos numeros.</i>
+<i class=c>//</i>
+<i class=c>//   Con UMAX=60, VMAX=8:  frenado desde VMAX = 30.6 deg, margen 8 deg,</i>
+<i class=c>//                         TH_SW = 115 - 8 - 30.6 = 76.4 deg,  peor caso 107 deg &lt; 115.  OK.</i>
+<i class=c>//   Simulado 15 corridas con ruido de IMU y zeta de 0.05 a 0.30: pico |theta| = 76-78 deg.</i>
+<i class=c>// --------------------------------------------------------------------------------------</i>
+<i class=c>//</i>
+<i class=c>// SWING-UP: ley de energia (Astrom-Furuta)</i>
+<i class=c>//   E = 1/2 * L_eff * phidot^2 + g*(cos(phi) - 1)        E = 0 arriba en reposo, E = -2g colgando</i>
+<i class=c>//   u = KE_SWING * (E - EREF_SWING) * sign(cos(phi)*phidot)</i>
+<i class=c>//   Derivacion: Edot = -r*u*cos(phi)*phidot - a2*L_eff*phidot^2, asi que ese signo bombea.</i>
+<i class=c>//   EREF_SWING &gt; 0 compensa la perdida por friccion: con Eref = 0 la ley se apaga justo</i>
+<i class=c>//   donde la friccion todavia drena, y el marcador se queda oscilando sin llegar arriba.</i>
+<i class=c>//   Con tu zeta = 0.10 medido, Eref = 0 NO sube. Por eso el default es 3.0.</i>
+<i class=c>//</i>
+<i class=c>// CAPTURA: la region de atraccion real del LQR se mapeo en simulacion. No es un circulo:</i>
+<i class=c>//   atrapa casi siempre si phi y phidot tienen signos OPUESTOS (el marcador ya viene de</i>
+<i class=c>//   regreso), y se encoge cuando van en el mismo sentido. catchOK() codifica eso.</i>
+<i class=c>//</i>
+<i class=c>// Serial (115200):</i>
+<i class=c>//   z  tarar phi = 0        0  poner theta = 0 aqui      + -  jog +/-10 deg</i>
+<i class=c>//   g  (v5) espera a que sostengas el marcador arriba y arranca BALANCE</i>
+<i class=c>//   G  CICLO AUTONOMO: recentra, levanta, balancea, y si se cae vuelve a empezar</i>
+<i class=c>//   w  un solo swing-up (sin reintentar)      c  recentrar ahora      s  parar</i>
+<i class=c>//   k/K  kE  -/+ 1.0        e/E  Eref -/+ 0.5        p  imprimir config</i>
+<i class=c>//   [ ]  trim de phi  -/+ 0.25 deg</i>
+
+<i class=p>#include</i> &lt;Adafruit_BNO08x.h&gt;
+<i class=p>#include</i> &lt;Wire.h&gt;
+
+<i class=c>// ===================== CONFIG =====================</i>
+<i class=k>const</i> <i class=k>float</i> K[<i class=n>5</i>] = {-<i class=n>13.2033f</i>, -<i class=n>250.3295f</i>, -<i class=n>9.4069f</i>, -<i class=n>20.9739f</i>, <i class=n>0.13680f</i>};   <i class=c>// r = 0.15 m, L_eff = 0.084 m, zeta = 0.10</i>
+<i class=k>const</i> <i class=k>float</i> TS_S = <i class=n>0.005f</i>;
+<i class=k>const</i> <i class=k>uint32_t</i> TS_US = (<i class=k>uint32_t</i>)(TS_S * <i class=n>1e6f</i> + <i class=n>0.5f</i>);
+
+<i class=c>// --- planta (los mismos numeros con los que calculaste K) ---</i>
+<i class=k>const</i> <i class=k>float</i> R_ARM   = <i class=n>0.1f</i>;    <i class=c>// m   radio del brazo</i>
+<i class=k>const</i> <i class=k>float</i> L_EFF   = <i class=n>0.084f</i>;   <i class=c>// m   J_p / (m*l), de la prueba de colgado</i>
+<i class=k>const</i> <i class=k>float</i> G_ACC   = <i class=n>9.81f</i>;
+
+<i class=c>// --- driver wiring ---</i>
+<i class=p>#define</i> BUFFERED     <i class=n>0</i>
+<i class=k>const</i> <i class=k>int</i> STEP_PIN = <i class=n>2</i>;
+<i class=k>const</i> <i class=k>int</i> DIR_PIN  = <i class=n>3</i>;
+<i class=k>const</i> <i class=k>bool</i> DIR_INVERT = <i class=k>false</i>;
+<i class=k>const</i> <i class=k>int</i> STEPS_PER_REV = <i class=n>1600</i>;
+
+<i class=c>// --- limites ---</i>
+<i class=k>const</i> <i class=k>float</i> UMAX_RAD_S2   = <i class=n>60.0f</i>;
+<i class=k>const</i> <i class=k>float</i> VMAX_RAD_S    = <i class=n>8.0f</i>;
+<i class=k>const</i> <i class=k>float</i> BRAKE_RAD_S2  = <i class=n>40.0f</i>;
+<i class=k>const</i> <i class=k>float</i> THETA_LIM_DEG   = <i class=n>125.0f</i>;  <i class=c>// v5 tenia 90 y PARABA. Ahora recentra y reintenta.</i>
+<i class=k>const</i> <i class=k>float</i> THETA_SWING_TRIP= <i class=n>115.0f</i>;  <i class=c>// techo de swing-up (capa 2)</i>
+<i class=k>const</i> <i class=k>float</i> THETA_GUARD_MARGIN_DEG = <i class=n>8.0f</i>;
+<i class=k>const</i> <i class=k>float</i> THETA_HARD_DEG  = <i class=n>150.0f</i>;  <i class=c>// capa 3, el ISR se niega a pasar</i>
+<i class=k>const</i> <i class=k>float</i> PHI_TRIP_DEG  = <i class=n>25.0f</i>;     <i class=c>// solo aplica en BALANCE</i>
+<i class=k>const</i> <i class=k>float</i> START_DEG     = <i class=n>2.0f</i>;
+<i class=k>const</i> <i class=k>uint32_t</i> IMU_STALE_US = <i class=n>20000</i>;
+
+<i class=c>// --- swing-up (ajustables en vivo con k/K y e/E) ---</i>
+<i class=k>float</i> KE_SWING   = <i class=n>12.0f</i>;   <i class=c>// ganancia de la ley de energia</i>
+<i class=k>float</i> EREF_SWING = <i class=n>3.0f</i>;    <i class=c>// sobre-bombeo que paga la friccion  [m^2/s^2]</i>
+<i class=k>const</i> <i class=k>float</i> CATCH_PHI_DEG  = <i class=n>30.0f</i>;   <i class=c>// nunca atrapar mas afuera de esto</i>
+<i class=k>const</i> <i class=k>float</i> CATCH_BAND     = <i class=n>38.0f</i>;   <i class=c>// |phi_deg| + 5*|phidot| &lt; esto, si van en el mismo sentido</i>
+<i class=k>const</i> <i class=k>float</i> RECENTER_TOL_DEG = <i class=n>3.0f</i>;
+<i class=k>const</i> <i class=k>uint32_t</i> SWING_TIMEOUT_MS = <i class=n>15000</i>;  <i class=c>// si no sube en 15 s, recentra y reintenta</i>
+
+<i class=c>// --- IMU ---</i>
+<i class=p>#define</i> BNO08X_RESET -<i class=n>1</i>
+<i class=p>#define</i> PIVOT_AXIS   <i class=n>0</i>
+<i class=p>#define</i> MARKER_AXIS  <i class=n>2</i>
+<i class=p>#define</i> PHI_SIGN     <i class=n>1.0f</i>
+<i class=p>#define</i> PHIDOT_SIGN  -<i class=n>1.0f</i>
+<i class=p>#define</i> IMU_REPORT_US <i class=n>5000</i>
+<i class=p>#define</i> I2C_HZ       <i class=n>400000</i>
+
+<i class=p>#define</i> LOG_EVERY    <i class=n>4</i>
+<i class=c>// ==================================================</i>
+
+<i class=k>const</i> <i class=k>float</i> STEPS_PER_RAD = STEPS_PER_REV / (<i class=n>2.0f</i> * PI);
+<i class=k>const</i> <i class=k>uint8_t</i> PIN_ON  = BUFFERED ? <i class=k>HIGH</i> : <i class=k>LOW</i>;
+<i class=k>const</i> <i class=k>uint8_t</i> PIN_OFF = BUFFERED ? <i class=k>LOW</i>  : <i class=k>HIGH</i>;
+<i class=k>float</i> TH_SW_RAD = <i class=n>0</i>;   <i class=c>// calculado en setup() a partir de UMAX/VMAX/THETA_SWING_TRIP</i>
+
+<i class=c>// ---------------- stepper ISR (SIN CAMBIOS respecto a v5) ----------------</i>
+IntervalTimer stepTimer;
+<i class=k>const</i> <i class=k>float</i> TICK_S = <i class=n>20e-6f</i>;
+<i class=k>volatile</i> <i class=k>float</i>   accCmd = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>bool</i>    braking = <i class=k>true</i>;
+<i class=k>volatile</i> <i class=k>float</i>   vel = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>int32_t</i> pos = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>float</i>   phaseAcc = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>int8_t</i>  curDir = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>uint8_t</i> dirHold = <i class=n>0</i>;
+<i class=k>volatile</i> <i class=k>bool</i>    pulseOn = <i class=k>false</i>;
+<i class=k>volatile</i> <i class=k>uint32_t</i> lastCtrlUs = <i class=n>0</i>;
+<i class=k>const</i> <i class=k>float</i> VMAX_STEPS  = VMAX_RAD_S * STEPS_PER_RAD;
+<i class=k>const</i> <i class=k>float</i> BRAKE_STEPS = BRAKE_RAD_S2 * STEPS_PER_RAD;
+<i class=k>const</i> <i class=k>int32_t</i> HARD_STEPS = (<i class=k>int32_t</i>)(THETA_HARD_DEG * PI / <i class=n>180.0f</i> * STEPS_PER_RAD);
+
+<i class=k>void</i> setDir(<i class=k>int8_t</i> d) {
+  <i class=k>bool</i> fwd = (d &gt; <i class=n>0</i>) != DIR_INVERT;
+  digitalWriteFast(DIR_PIN, fwd ? PIN_ON : PIN_OFF);
+  curDir = d;
+  dirHold = <i class=n>3</i>;
+}
+
+<i class=k>void</i> stepISR() {
+  <i class=k>if</i> (pulseOn) { digitalWriteFast(STEP_PIN, PIN_OFF); pulseOn = <i class=k>false</i>; }
+
+  <i class=k>float</i> a;
+  <i class=k>if</i> (braking) {
+    <i class=k>if</i> (vel &gt; BRAKE_STEPS * TICK_S)       a = -BRAKE_STEPS;
+    <i class=k>else</i> <i class=k>if</i> (vel &lt; -BRAKE_STEPS * TICK_S) a =  BRAKE_STEPS;
+    <i class=k>else</i> { vel = <i class=n>0</i>; a = <i class=n>0</i>; }
+  } <i class=k>else</i> {
+    <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - lastCtrlUs) &gt; <i class=n>4</i> * TS_US) { braking = <i class=k>true</i>; a = <i class=n>0</i>; }
+    <i class=k>else</i> a = accCmd;
+  }
+  vel += a * TICK_S;
+  <i class=k>if</i> (vel &gt;  VMAX_STEPS) vel =  VMAX_STEPS;
+  <i class=k>if</i> (vel &lt; -VMAX_STEPS) vel = -VMAX_STEPS;
+  <i class=k>if</i> ((pos &gt;=  HARD_STEPS &amp;&amp; vel &gt; <i class=n>0</i>) || (pos &lt;= -HARD_STEPS &amp;&amp; vel &lt; <i class=n>0</i>)) vel = <i class=n>0</i>;
+
+  phaseAcc += vel * TICK_S;
+  <i class=k>if</i> (phaseAcc &gt; <i class=n>2.0f</i>)  phaseAcc = <i class=n>2.0f</i>;
+  <i class=k>if</i> (phaseAcc &lt; -<i class=n>2.0f</i>) phaseAcc = -<i class=n>2.0f</i>;
+
+  <i class=k>if</i> (dirHold) { dirHold--; <i class=k>return</i>; }
+  <i class=k>if</i> (pulseOn) <i class=k>return</i>;
+  <i class=k>if</i> (phaseAcc &gt;= <i class=n>1.0f</i>) {
+    <i class=k>if</i> (curDir != <i class=n>1</i>) { setDir(<i class=n>1</i>); <i class=k>return</i>; }
+    digitalWriteFast(STEP_PIN, PIN_ON); pulseOn = <i class=k>true</i>;
+    pos++; phaseAcc -= <i class=n>1.0f</i>;
+  } <i class=k>else</i> <i class=k>if</i> (phaseAcc &lt;= -<i class=n>1.0f</i>) {
+    <i class=k>if</i> (curDir != -<i class=n>1</i>) { setDir(-<i class=n>1</i>); <i class=k>return</i>; }
+    digitalWriteFast(STEP_PIN, PIN_ON); pulseOn = <i class=k>true</i>;
+    pos--; phaseAcc += <i class=n>1.0f</i>;
+  }
+}
+
+<i class=k>void</i> readStepper(<i class=k>int32_t</i> &amp;p, <i class=k>float</i> &amp;v) {
+  noInterrupts(); p = pos; v = vel; interrupts();
+}
+
+<i class=c>// ---------------- IMU (sin cambios) ----------------</i>
+Adafruit_BNO08x bno(BNO08X_RESET);
+sh2_SensorValue_t sv;
+<i class=k>float</i> q[<i class=n>4</i>] = {<i class=n>1</i>, <i class=n>0</i>, <i class=n>0</i>, <i class=n>0</i>};
+<i class=k>float</i> omega[<i class=n>3</i>] = {<i class=n>0</i>, <i class=n>0</i>, <i class=n>0</i>};
+<i class=k>float</i> phiRaw = <i class=n>0</i>, phiOffset = <i class=n>0</i>, phi = <i class=n>0</i>, phidot = <i class=n>0</i>;
+<i class=k>bool</i>  phiValid = <i class=k>false</i>;
+<i class=k>uint32_t</i> tImu = <i class=n>0</i>, nImu = <i class=n>0</i>, maxGapUs = <i class=n>0</i>, resets = <i class=n>0</i>;
+<i class=k>uint32_t</i> lastImuMs = <i class=n>0</i>;
+<i class=k>float</i> phidotPeak = <i class=n>0</i>;          <i class=c>// para detectar saturacion del giroscopo durante el swing-up</i>
+
+<i class=k>float</i> wrapPi(<i class=k>float</i> a) {
+  <i class=k>while</i> (a &gt;  PI) a -= <i class=n>2</i> * PI;
+  <i class=k>while</i> (a &lt; -PI) a += <i class=n>2</i> * PI;
+  <i class=k>return</i> a;
+}
+
+<i class=k>void</i> computePhi() {
+  <i class=k>float</i> w = q[<i class=n>0</i>], x = q[<i class=n>1</i>], y = q[<i class=n>2</i>], z = q[<i class=n>3</i>];
+  <i class=k>float</i> R[<i class=n>3</i>][<i class=n>3</i>] = {
+    {<i class=n>1</i> - <i class=n>2</i> * (y * y + z * z), <i class=n>2</i> * (x * y - z * w),     <i class=n>2</i> * (x * z + y * w)},
+    {<i class=n>2</i> * (x * y + z * w),     <i class=n>1</i> - <i class=n>2</i> * (x * x + z * z), <i class=n>2</i> * (y * z - x * w)},
+    {<i class=n>2</i> * (x * z - y * w),     <i class=n>2</i> * (y * z + x * w),     <i class=n>1</i> - <i class=n>2</i> * (x * x + y * y)}
+  };
+  <i class=k>float</i> pw[<i class=n>3</i>], mw[<i class=n>3</i>];
+  <i class=k>for</i> (<i class=k>int</i> a = <i class=n>0</i>; a &lt; <i class=n>3</i>; a++) { pw[a] = R[a][PIVOT_AXIS]; mw[a] = R[a][MARKER_AXIS]; }
+  <i class=k>float</i> nx = -pw[<i class=n>1</i>], ny = pw[<i class=n>0</i>];
+  <i class=k>float</i> nn = sqrtf(nx * nx + ny * ny);
+  <i class=k>if</i> (nn &lt; <i class=n>0.3f</i>) { phiValid = <i class=k>false</i>; <i class=k>return</i>; }
+  nx /= nn; ny /= nn;
+  <i class=k>float</i> s = mw[<i class=n>0</i>] * nx + mw[<i class=n>1</i>] * ny;
+  phiRaw = atan2f(s, mw[<i class=n>2</i>]) * PHI_SIGN;
+  phi    = wrapPi(phiRaw - phiOffset);
+  phidot = omega[PIVOT_AXIS] * PHIDOT_SIGN;
+  <i class=k>if</i> (fabsf(phidot) &gt; phidotPeak) phidotPeak = fabsf(phidot);
+  phiValid = <i class=k>true</i>;
+}
+
+<i class=k>void</i> setReports() {
+  <i class=k>if</i> (!bno.enableReport(SH2_GYRO_INTEGRATED_RV, IMU_REPORT_US))
+    Serial.println(<i class=s>&quot;# could not enable gyro integrated RV&quot;</i>);
+}
+
+<i class=k>bool</i> startIMU() {
+  Wire.begin();
+  Wire.setClock(I2C_HZ);
+  <i class=k>if</i> (!bno.begin_I2C(<i class=n>0x4A</i>, &amp;Wire)) <i class=k>return</i> <i class=k>false</i>;
+  setReports();
+  <i class=k>return</i> <i class=k>true</i>;
+}
+
+<i class=k>void</i> pollIMU() {
+  <i class=k>if</i> (bno.wasReset()) { resets++; setReports(); Serial.println(<i class=s>&quot;# IMU was reset&quot;</i>); }
+  <i class=k>for</i> (<i class=k>int</i> n = <i class=n>0</i>; n &lt; <i class=n>8</i> &amp;&amp; bno.getSensorEvent(&amp;sv); n++) {
+    <i class=k>if</i> (sv.sensorId != SH2_GYRO_INTEGRATED_RV) <i class=k>continue</i>;
+    <i class=k>uint32_t</i> now = micros();
+    <i class=k>uint32_t</i> gap = now - tImu;
+    <i class=k>if</i> (gap &gt; maxGapUs) maxGapUs = gap;
+    tImu = now; nImu++; lastImuMs = millis();
+    q[<i class=n>0</i>] = sv.un.gyroIntegratedRV.real;
+    q[<i class=n>1</i>] = sv.un.gyroIntegratedRV.i;
+    q[<i class=n>2</i>] = sv.un.gyroIntegratedRV.j;
+    q[<i class=n>3</i>] = sv.un.gyroIntegratedRV.k;
+    omega[<i class=n>0</i>] = sv.un.gyroIntegratedRV.angVelX;
+    omega[<i class=n>1</i>] = sv.un.gyroIntegratedRV.angVelY;
+    omega[<i class=n>2</i>] = sv.un.gyroIntegratedRV.angVelZ;
+    computePhi();
+  }
+}
+
+<i class=c>// ---------------- swing-up: energia y captura ----------------</i>
+<i class=c>// E = 0 arriba en reposo. E = -2g colgando en reposo.</i>
+<i class=k>float</i> markerEnergy(<i class=k>float</i> p, <i class=k>float</i> pd) {
+  <i class=k>return</i> <i class=n>0.5f</i> * L_EFF * pd * pd + G_ACC * (cosf(p) - <i class=n>1.0f</i>);
+}
+
+<i class=c>// Region de atraccion del LQR, mapeada en simulacion. Es una banda inclinada:</i>
+<i class=c>// si phi y phidot tienen signos opuestos el marcador ya viene de regreso y el LQR</i>
+<i class=c>// lo agarra facil; si van en el mismo sentido se esta yendo y la ventana se cierra.</i>
+<i class=k>bool</i> catchOK(<i class=k>float</i> p, <i class=k>float</i> pd) {
+  <i class=k>float</i> d = p * RAD_TO_DEG;
+  <i class=k>if</i> (fabsf(d) &gt;= CATCH_PHI_DEG) <i class=k>return</i> <i class=k>false</i>;
+  <i class=k>if</i> (d * pd &gt; <i class=n>0</i>) <i class=k>return</i> (fabsf(d) + <i class=n>5.0f</i> * fabsf(pd)) &lt; CATCH_BAND;
+  <i class=k>return</i> <i class=k>true</i>;
+}
+
+<i class=c>// ---------------- modos ----------------</i>
+<i class=k>enum</i> Mode { IDLE, JOG, ARMED, BALANCE, SWINGUP, RECENTER };
+Mode mode = IDLE;
+<i class=k>const</i> <i class=k>char</i> *modeName[] = {<i class=s>&quot;IDLE&quot;</i>, <i class=s>&quot;JOG&quot;</i>, <i class=s>&quot;ARMED&quot;</i>, <i class=s>&quot;BALANCE&quot;</i>, <i class=s>&quot;SWINGUP&quot;</i>, <i class=s>&quot;RECENTER&quot;</i>};
+<i class=k>bool</i> autoLoop = <i class=k>false</i>;          <i class=c>// &#x27;G&#x27; lo enciende: reintenta para siempre</i>
+<i class=k>bool</i> recenterThenSwing = <i class=k>false</i>; <i class=c>// si el recentrado encadena a SWINGUP (bool, no Mode:</i>
+                                <i class=c>// el preprocesador de Arduino inyecta los prototipos</i>
+                                <i class=c>// antes del enum, asi que la firma no puede usar Mode)</i>
+<i class=k>float</i> jogTarget = <i class=n>0</i>;
+<i class=k>float</i> uPrev = <i class=n>0</i>, uLog = <i class=n>0</i>, eLog = <i class=n>0</i>;
+<i class=k>uint32_t</i> tSwingStart = <i class=n>0</i>;
+<i class=k>uint32_t</i> nCatches = <i class=n>0</i>, nFalls = <i class=n>0</i>;
+<i class=k>const</i> <i class=k>char</i> *lastTrip = <i class=s>&quot;none&quot;</i>;
+
+<i class=k>void</i> stopMotor(<i class=k>const</i> <i class=k>char</i> *why) {
+  braking = <i class=k>true</i>; accCmd = <i class=n>0</i>; uPrev = <i class=n>0</i>;
+  <i class=k>if</i> (mode != IDLE) { Serial.print(<i class=s>&quot;# STOP: &quot;</i>); Serial.println(why); }
+  lastTrip = why;
+  autoLoop = <i class=k>false</i>;
+  mode = IDLE;
+}
+
+<i class=c>// Recentra el brazo y luego va a &#x27;next&#x27;. No para el motor: encadena.</i>
+<i class=k>void</i> goRecenter(<i class=k>const</i> <i class=k>char</i> *why, <i class=k>bool</i> thenSwing) {
+  Serial.print(<i class=s>&quot;# RECENTER (&quot;</i>); Serial.print(why); Serial.println(<i class=s>&quot;)&quot;</i>);
+  lastTrip = why;
+  jogTarget = <i class=n>0.0f</i>;
+  recenterThenSwing = thenSwing;
+  uPrev = <i class=n>0</i>; braking = <i class=k>false</i>;
+  mode = RECENTER;
+}
+
+<i class=k>void</i> startSwing() {
+  Serial.println(<i class=s>&quot;# SWINGUP&quot;</i>);
+  uPrev = <i class=n>0</i>; braking = <i class=k>false</i>;
+  tSwingStart = millis();
+  phidotPeak = <i class=n>0</i>;
+  mode = SWINGUP;
+}
+
+<i class=k>void</i> printConfig() {
+  Serial.print(<i class=s>&quot;# K = &quot;</i>);
+  <i class=k>for</i> (<i class=k>int</i> i = <i class=n>0</i>; i &lt; <i class=n>5</i>; i++) { Serial.print(K[i], <i class=n>4</i>); Serial.print(i &lt; <i class=n>4</i> ? <i class=s>&quot;, &quot;</i> : <i class=s>&quot;\n&quot;</i>); }
+  Serial.print(<i class=s>&quot;# Ts_us=&quot;</i>); Serial.print(TS_US);
+  Serial.print(<i class=s>&quot; UMAX=&quot;</i>); Serial.print(UMAX_RAD_S2);
+  Serial.print(<i class=s>&quot; VMAX=&quot;</i>); Serial.print(VMAX_RAD_S);
+  Serial.print(<i class=s>&quot; BUFFERED=&quot;</i>); Serial.println(BUFFERED);
+  Serial.print(<i class=s>&quot;# swing: kE=&quot;</i>); Serial.print(KE_SWING, <i class=n>2</i>);
+  Serial.print(<i class=s>&quot; Eref=&quot;</i>); Serial.print(EREF_SWING, <i class=n>2</i>);
+  Serial.print(<i class=s>&quot; guard=+/-&quot;</i>); Serial.print(TH_SW_RAD * RAD_TO_DEG, <i class=n>1</i>);
+  Serial.print(<i class=s>&quot;deg  trip=&quot;</i>); Serial.print(THETA_SWING_TRIP, <i class=n>0</i>);
+  Serial.print(<i class=s>&quot;deg  hard=&quot;</i>); Serial.print(THETA_HARD_DEG, <i class=n>0</i>); Serial.println(<i class=s>&quot;deg&quot;</i>);
+  Serial.print(<i class=s>&quot;# catches=&quot;</i>); Serial.print(nCatches);
+  Serial.print(<i class=s>&quot; falls=&quot;</i>); Serial.print(nFalls);
+  Serial.print(<i class=s>&quot; phidotPeak=&quot;</i>); Serial.print(phidotPeak, <i class=n>1</i>);
+  Serial.print(<i class=s>&quot; rad/s  last trip: &quot;</i>); Serial.println(lastTrip);
+}
+
+<i class=k>void</i> handleSerial(<i class=k>float</i> theta) {
+  <i class=k>while</i> (Serial.available()) {
+    <i class=k>char</i> c = Serial.read();
+    <i class=k>switch</i> (c) {
+      <i class=k>case</i> <i class=s>&#x27;z&#x27;</i>: phiOffset = phiRaw; Serial.println(<i class=s>&quot;# phi tared&quot;</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;0&#x27;</i>:
+        <i class=k>if</i> (mode == IDLE) { noInterrupts(); pos = <i class=n>0</i>; phaseAcc = <i class=n>0</i>; interrupts(); Serial.println(<i class=s>&quot;# theta zeroed&quot;</i>); }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;+&#x27;</i>: <i class=k>case</i> <i class=s>&#x27;-&#x27;</i>:
+        <i class=k>if</i> (mode == IDLE || mode == JOG) {
+          jogTarget = theta + (c == <i class=s>&#x27;+&#x27;</i> ? <i class=n>1</i> : -<i class=n>1</i>) * <i class=n>10.0f</i> * PI / <i class=n>180.0f</i>;
+          braking = <i class=k>false</i>; mode = JOG;
+        }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;g&#x27;</i>:   <i class=c>// comportamiento v5, intacto</i>
+        <i class=k>if</i> (mode == IDLE) { autoLoop = <i class=k>false</i>; mode = ARMED; Serial.println(<i class=s>&quot;# ARMED: hold marker upright, release when it starts&quot;</i>); }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;G&#x27;</i>:   <i class=c>// ciclo autonomo</i>
+        <i class=k>if</i> (mode == IDLE) { autoLoop = <i class=k>true</i>; nCatches = nFalls = <i class=n>0</i>; goRecenter(<i class=s>&quot;auto start&quot;</i>, <i class=k>true</i>); }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;w&#x27;</i>:   <i class=c>// un solo intento de swing-up</i>
+        <i class=k>if</i> (mode == IDLE) { autoLoop = <i class=k>false</i>; goRecenter(<i class=s>&quot;single swing&quot;</i>, <i class=k>true</i>); }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;c&#x27;</i>:
+        <i class=k>if</i> (mode == IDLE) { autoLoop = <i class=k>false</i>; goRecenter(<i class=s>&quot;user&quot;</i>, <i class=k>false</i>); }
+        <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;k&#x27;</i>: KE_SWING -= <i class=n>1.0f</i>; <i class=k>if</i> (KE_SWING &lt; <i class=n>0</i>) KE_SWING = <i class=n>0</i>; Serial.print(<i class=s>&quot;# kE=&quot;</i>); Serial.println(KE_SWING, <i class=n>2</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;K&#x27;</i>: KE_SWING += <i class=n>1.0f</i>; Serial.print(<i class=s>&quot;# kE=&quot;</i>); Serial.println(KE_SWING, <i class=n>2</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;e&#x27;</i>: EREF_SWING -= <i class=n>0.5f</i>; Serial.print(<i class=s>&quot;# Eref=&quot;</i>); Serial.println(EREF_SWING, <i class=n>2</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;E&#x27;</i>: EREF_SWING += <i class=n>0.5f</i>; Serial.print(<i class=s>&quot;# Eref=&quot;</i>); Serial.println(EREF_SWING, <i class=n>2</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;]&#x27;</i>: phiOffset += <i class=n>0.25f</i> * PI / <i class=n>180.0f</i>; Serial.println(<i class=s>&quot;# phi trim: reading -0.25 deg&quot;</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;[&#x27;</i>: phiOffset -= <i class=n>0.25f</i> * PI / <i class=n>180.0f</i>; Serial.println(<i class=s>&quot;# phi trim: reading +0.25 deg&quot;</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;s&#x27;</i>: stopMotor(<i class=s>&quot;user&quot;</i>); <i class=k>break</i>;
+      <i class=k>case</i> <i class=s>&#x27;p&#x27;</i>: printConfig(); <i class=k>break</i>;
+    }
+  }
+}
+
+<i class=c>// ---------------- setup / loop ----------------</i>
+<i class=k>uint32_t</i> tCtrl = <i class=n>0</i>, tRate = <i class=n>0</i>, tick = <i class=n>0</i>;
+<i class=k>uint32_t</i> loopMaxUs = <i class=n>0</i>, pollMaxUs = <i class=n>0</i>, droppedPrints = <i class=n>0</i>, tLoopPrev = <i class=n>0</i>;
+
+<i class=k>void</i> setup() {
+  digitalWrite(STEP_PIN, PIN_OFF);
+  digitalWrite(DIR_PIN, PIN_OFF);
+  pinMode(STEP_PIN, <i class=k>OUTPUT</i>);
+  pinMode(DIR_PIN, <i class=k>OUTPUT</i>);
+  Serial.begin(<i class=n>115200</i>);
+  <i class=k>while</i> (!Serial &amp;&amp; millis() &lt; <i class=n>3000</i>) {}
+
+  <i class=c>// Guardia de recorrido, derivada de los limites reales. Si cambias UMAX, VMAX o</i>
+  <i class=c>// THETA_SWING_TRIP, esto se recalcula solo y la garantia se mantiene.</i>
+  <i class=k>float</i> stopDeg = (VMAX_RAD_S * VMAX_RAD_S / (<i class=n>2.0f</i> * UMAX_RAD_S2)) * RAD_TO_DEG;
+  <i class=k>float</i> guardDeg = THETA_SWING_TRIP - THETA_GUARD_MARGIN_DEG - stopDeg;
+  <i class=k>if</i> (guardDeg &lt; <i class=n>20.0f</i>) guardDeg = <i class=n>20.0f</i>;     <i class=c>// si los numeros no dan, al menos no te quedas sin recorrido</i>
+  TH_SW_RAD = guardDeg * DEG_TO_RAD;
+
+  <i class=k>if</i> (!startIMU()) {
+    Serial.println(<i class=s>&quot;# BNO085 not found. Check wiring / power-cycle USB.&quot;</i>);
+    <i class=k>while</i> (<i class=n>1</i>) delay(<i class=n>10</i>);
+  }
+  Serial.println(<i class=s>&quot;# BNO085 found&quot;</i>);
+  stepTimer.begin(stepISR, TICK_S * <i class=n>1e6f</i>);
+  stepTimer.priority(<i class=n>64</i>);
+  Serial.print(<i class=s>&quot;# brake dist from VMAX = &quot;</i>); Serial.print(stopDeg, <i class=n>1</i>);
+  Serial.print(<i class=s>&quot; deg -&gt; swing guard at +/-&quot;</i>); Serial.print(guardDeg, <i class=n>1</i>);
+  Serial.print(<i class=s>&quot; deg, worst case &quot;</i>); Serial.print(guardDeg + stopDeg, <i class=n>1</i>);
+  Serial.print(<i class=s>&quot; &lt; &quot;</i>); Serial.print(THETA_SWING_TRIP, <i class=n>0</i>); Serial.println(<i class=s>&quot; deg trip&quot;</i>);
+  printConfig();
+  Serial.println(<i class=s>&quot;t_ms,mode,theta_deg,phi_deg,thetadot_dps,phidot_dps,u,E&quot;</i>);
+  tCtrl = micros(); tRate = millis(); lastImuMs = millis();
+}
+
+<i class=k>void</i> loop() {
+  <i class=k>uint32_t</i> nowL = micros();
+  <i class=k>if</i> (tLoopPrev) { <i class=k>uint32_t</i> gL = nowL - tLoopPrev; <i class=k>if</i> (gL &gt; loopMaxUs) loopMaxUs = gL; }
+  tLoopPrev = nowL;
+  <i class=k>uint32_t</i> tp = micros();
+  pollIMU();
+  <i class=k>uint32_t</i> dp = micros() - tp; <i class=k>if</i> (dp &gt; pollMaxUs) pollMaxUs = dp;
+
+  <i class=k>if</i> (millis() - lastImuMs &gt; <i class=n>1000</i>) {
+    stopMotor(<i class=s>&quot;IMU silent 1 s&quot;</i>);
+    Serial.println(<i class=s>&quot;# restarting IMU&quot;</i>);
+    delay(<i class=n>300</i>);
+    <i class=k>if</i> (startIMU()) Serial.println(<i class=s>&quot;# IMU restarted&quot;</i>);
+    lastImuMs = millis();
+  }
+
+  <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - tCtrl) &lt; TS_US) <i class=k>return</i>;
+  tCtrl += TS_US;
+  <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - tCtrl) &gt; <i class=n>10</i> * TS_US) tCtrl = micros();
+
+  lastCtrlUs = micros();
+  <i class=k>if</i> ((mode == BALANCE || mode == JOG || mode == SWINGUP || mode == RECENTER) &amp;&amp; braking)
+    stopMotor(<i class=s>&quot;control stalled (deadman)&quot;</i>);
+
+  <i class=k>int32_t</i> p; <i class=k>float</i> v;
+  readStepper(p, v);
+  <i class=k>float</i> theta    = p / STEPS_PER_RAD;
+  <i class=k>float</i> thetadot = v / STEPS_PER_RAD;
+  handleSerial(theta);
+
+  <i class=k>float</i> u = <i class=n>0</i>;
+  <i class=k>switch</i> (mode) {
+    <i class=k>case</i> IDLE:
+      <i class=k>break</i>;
+
+    <i class=k>case</i> JOG: {
+      <i class=k>float</i> err = jogTarget - theta;
+      u = <i class=n>40.0f</i> * err - <i class=n>12.6f</i> * thetadot;
+      u = constrain(u, -<i class=n>20.0f</i>, <i class=n>20.0f</i>);
+      accCmd = u * STEPS_PER_RAD;
+      <i class=k>if</i> (fabsf(err) &lt; <i class=n>0.2f</i> * PI / <i class=n>180.0f</i> &amp;&amp; fabsf(thetadot) &lt; <i class=n>0.05f</i>) { braking = <i class=k>true</i>; mode = IDLE; }
+      <i class=k>break</i>;
+    }
+
+    <i class=k>case</i> RECENTER: {   <i class=c>// mismo PD que JOG, pero al terminar encadena al siguiente modo</i>
+      <i class=k>float</i> err = -theta;
+      u = <i class=n>40.0f</i> * err - <i class=n>12.6f</i> * thetadot;
+      u = constrain(u, -<i class=n>20.0f</i>, <i class=n>20.0f</i>);
+      accCmd = u * STEPS_PER_RAD;
+      <i class=k>if</i> (fabsf(err) &lt; RECENTER_TOL_DEG * DEG_TO_RAD &amp;&amp; fabsf(thetadot) &lt; <i class=n>0.15f</i>) {
+        <i class=k>if</i> (recenterThenSwing) startSwing();
+        <i class=k>else</i> { braking = <i class=k>true</i>; mode = IDLE; Serial.println(<i class=s>&quot;# centered&quot;</i>); }
+      }
+      <i class=k>break</i>;
+    }
+
+    <i class=k>case</i> ARMED:
+      <i class=k>if</i> (phiValid &amp;&amp; fabsf(phi) &lt; START_DEG * PI / <i class=n>180.0f</i>) {
+        uPrev = <i class=n>0</i>; braking = <i class=k>false</i>; mode = BALANCE;
+        Serial.println(<i class=s>&quot;# BALANCE&quot;</i>);
+      }
+      <i class=k>break</i>;
+
+    <i class=k>case</i> SWINGUP: {
+      <i class=k>if</i> (!phiValid)                                   { stopMotor(<i class=s>&quot;phi invalid&quot;</i>); <i class=k>break</i>; }
+      <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - tImu) &gt; IMU_STALE_US)  { stopMotor(<i class=s>&quot;IMU stale&quot;</i>); <i class=k>break</i>; }
+      <i class=c>// capa 2: techo de recorrido del swing-up</i>
+      <i class=k>if</i> (fabsf(theta) &gt; THETA_SWING_TRIP * DEG_TO_RAD) {
+        goRecenter(<i class=s>&quot;swing travel&quot;</i>, autoLoop); <i class=k>break</i>;
+      }
+      <i class=k>if</i> (millis() - tSwingStart &gt; SWING_TIMEOUT_MS) {
+        goRecenter(<i class=s>&quot;swing timeout&quot;</i>, autoLoop); <i class=k>break</i>;
+      }
+
+      <i class=k>float</i> E = markerEnergy(phi, phidot);
+      eLog = E;
+      <i class=k>float</i> s = (fabsf(phidot) &gt; <i class=n>0.05f</i>) ? ((cosf(phi) * phidot &gt; <i class=n>0</i>) ? <i class=n>1.0f</i> : -<i class=n>1.0f</i>) : <i class=n>1.0f</i>;
+      u = KE_SWING * (E - EREF_SWING) * s;
+
+      <i class=c>// capa 1: guardia predictiva. Donde quedaria el brazo si frenara AHORA a UMAX.</i>
+      <i class=k>float</i> stopDist = thetadot * fabsf(thetadot) / (<i class=n>2.0f</i> * UMAX_RAD_S2);
+      <i class=k>float</i> proj = theta + stopDist;
+      <i class=k>if</i>      (proj &gt;  TH_SW_RAD) u = -UMAX_RAD_S2;
+      <i class=k>else</i> <i class=k>if</i> (proj &lt; -TH_SW_RAD) u =  UMAX_RAD_S2;
+
+      u = constrain(u, -UMAX_RAD_S2, UMAX_RAD_S2);
+      accCmd = u * STEPS_PER_RAD;
+
+      <i class=k>if</i> (catchOK(phi, phidot)) {
+        uPrev = <i class=n>0</i>; nCatches++; mode = BALANCE;
+        Serial.print(<i class=s>&quot;# CATCH at phi=&quot;</i>); Serial.print(phi * RAD_TO_DEG, <i class=n>1</i>);
+        Serial.print(<i class=s>&quot; phidot=&quot;</i>); Serial.print(phidot, <i class=n>2</i>);
+        Serial.print(<i class=s>&quot; theta=&quot;</i>); Serial.println(theta * RAD_TO_DEG, <i class=n>1</i>);
+      }
+      <i class=k>break</i>;
+    }
+
+    <i class=k>case</i> BALANCE: {
+      <i class=k>if</i> (!phiValid)                                   { stopMotor(<i class=s>&quot;phi invalid&quot;</i>); <i class=k>break</i>; }
+      <i class=k>if</i> ((<i class=k>uint32_t</i>)(micros() - tImu) &gt; IMU_STALE_US)  { stopMotor(<i class=s>&quot;IMU stale&quot;</i>); <i class=k>break</i>; }
+      <i class=k>if</i> (fabsf(phi) &gt; PHI_TRIP_DEG * DEG_TO_RAD) {
+        nFalls++;
+        <i class=k>if</i> (autoLoop) { goRecenter(<i class=s>&quot;marker fell&quot;</i>, <i class=k>true</i>); }
+        <i class=k>else</i>          { stopMotor(<i class=s>&quot;marker fell&quot;</i>); }
+        <i class=k>break</i>;
+      }
+      <i class=k>if</i> (fabsf(theta) &gt; THETA_LIM_DEG * DEG_TO_RAD) {
+        <i class=k>if</i> (autoLoop) { goRecenter(<i class=s>&quot;theta limit&quot;</i>, <i class=k>true</i>); }
+        <i class=k>else</i>          { goRecenter(<i class=s>&quot;theta limit&quot;</i>, <i class=k>false</i>); }
+        <i class=k>break</i>;
+      }
+      u = -(K[<i class=n>0</i>] * theta + K[<i class=n>1</i>] * phi + K[<i class=n>2</i>] * thetadot + K[<i class=n>3</i>] * phidot + K[<i class=n>4</i>] * uPrev);
+      u = constrain(u, -UMAX_RAD_S2, UMAX_RAD_S2);
+      accCmd = u * STEPS_PER_RAD;
+      uPrev = u;
+      eLog = markerEnergy(phi, phidot);
+      <i class=k>break</i>;
+    }
+  }
+  uLog = u;
+
+  <i class=k>bool</i> logNow = (++tick % LOG_EVERY == <i class=n>0</i>);
+  <i class=k>if</i> (logNow &amp;&amp; Serial.availableForWrite() &lt; <i class=n>112</i>) { droppedPrints++; logNow = <i class=k>false</i>; }
+  <i class=k>if</i> (logNow) {
+    Serial.print(millis()); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(modeName[mode]); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(theta * RAD_TO_DEG, <i class=n>2</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(phi * RAD_TO_DEG, <i class=n>2</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(thetadot * RAD_TO_DEG, <i class=n>1</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(phidot * RAD_TO_DEG, <i class=n>1</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.print(uLog, <i class=n>2</i>); Serial.print(<i class=s>&#x27;,&#x27;</i>);
+    Serial.println(eLog, <i class=n>2</i>);
+  }
+
+  <i class=k>if</i> (millis() - tRate &gt;= <i class=n>1000</i>) {
+    Serial.print(<i class=s>&quot;# imu_rate=&quot;</i>); Serial.print(nImu);
+    Serial.print(<i class=s>&quot; Hz maxGap_ms=&quot;</i>); Serial.print(maxGapUs / <i class=n>1000.0f</i>, <i class=n>2</i>);
+    Serial.print(<i class=s>&quot; resets=&quot;</i>); Serial.print(resets);
+    Serial.print(<i class=s>&quot; loopMax_ms=&quot;</i>); Serial.print(loopMaxUs / <i class=n>1000.0f</i>, <i class=n>1</i>);
+    Serial.print(<i class=s>&quot; pollMax_ms=&quot;</i>); Serial.print(pollMaxUs / <i class=n>1000.0f</i>, <i class=n>1</i>);
+    Serial.print(<i class=s>&quot; dropped=&quot;</i>); Serial.print(droppedPrints);
+    Serial.print(<i class=s>&quot; phidotPk=&quot;</i>); Serial.println(phidotPeak, <i class=n>1</i>);
+    nImu = <i class=n>0</i>; maxGapUs = <i class=n>0</i>; loopMaxUs = <i class=n>0</i>; pollMaxUs = <i class=n>0</i>; tRate += <i class=n>1000</i>;
+  }
+}</code></pre></div>
+    </div>
+    <figcaption>Scroll inside the panel. The two share the stepper interrupt, the IMU handling and the LQR verbatim; everything new in v6 is the <span class="mono">SWINGUP</span> and <span class="mono">RECENTER</span> cases and the predictive travel guard that keeps the arm inside ±76.4° while it pumps.</figcaption>
+  </div>
+</section>
+
 <footer id="report">
   <div class="wrap">
     <p class="big">The full technical report</p>
@@ -888,6 +2694,43 @@ footer small{font-size:.78rem;line-height:1.7}
       var y = tgt.getBoundingClientRect().top + window.pageYOffset - 64;
       window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
     });
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var box = document.querySelector('.codebox');
+  if (!box) return;
+  box.querySelectorAll('.ctab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      var t = tab.dataset.t;
+      box.querySelectorAll('.ctab').forEach(function(b){
+        var on = b === tab;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      box.querySelectorAll('.codewrap').forEach(function(p){ p.hidden = p.dataset.p !== t; });
+      box.querySelectorAll('.cmeta').forEach(function(m){ m.hidden = m.dataset.m !== t; });
+    });
+  });
+  var btn = box.querySelector('.ccopy');
+  btn.addEventListener('click', function(){
+    var panel = box.querySelector('.codewrap:not([hidden]) code');
+    if (!panel) return;
+    var txt = panel.textContent, done = function(){
+      var old = btn.textContent; btn.textContent = 'Copied';
+      setTimeout(function(){ btn.textContent = old; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function(){});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e) {}
+      document.body.removeChild(ta);
+    }
   });
 })();
 </script>
